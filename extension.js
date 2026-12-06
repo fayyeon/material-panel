@@ -140,7 +140,14 @@ export default class MaterialPanelExtension extends Extension {
             this._menu = quickSettings.menu;
             this._grid = this._menu._grid;
             this._gridSignalIds.push(
-                this._grid.connect('child-added', () => this._scheduleSync()),
+                this._grid.connect('child-added', (_grid, child) => {
+                    const id = this._idForGridActor(child);
+                    if (id && this._settings?.get_strv('hidden-items').includes(id)) {
+                        child.opacity = 0;
+                        child.hide();
+                    }
+                    this._scheduleSync();
+                }),
                 this._grid.connect('child-removed', () => this._scheduleSync())
             );
             this._menuOpenSignalId = this._menu.connect('open-state-changed', (_menu, open) => {
@@ -1052,9 +1059,11 @@ export default class MaterialPanelExtension extends Extension {
                     continue;
                 const state = this._actorStates.get(actor) ?? {
                     visible: actor.visible,
+                    opacity: actor.opacity,
                     reactive: actor.reactive,
                     canFocus: actor.can_focus,
                     showSignal: 0,
+                    visibleSignal: 0,
                     hiddenByExtension: false,
                     parent: actor.get_parent(),
                 };
@@ -1064,10 +1073,21 @@ export default class MaterialPanelExtension extends Extension {
                     state.hiddenByExtension = true;
                     if (!state.showSignal) {
                         state.showSignal = actor.connect('show', () => {
-                            if (this._settings.get_strv('hidden-items').includes(id))
+                            if (this._settings.get_strv('hidden-items').includes(id)) {
+                                actor.opacity = 0;
                                 actor.hide();
+                            }
                         });
                     }
+                    if (!state.visibleSignal) {
+                        state.visibleSignal = actor.connect('notify::visible', () => {
+                            if (actor.visible && this._settings.get_strv('hidden-items').includes(id)) {
+                                actor.opacity = 0;
+                                actor.hide();
+                            }
+                        });
+                    }
+                    actor.opacity = 0;
                     actor.hide();
                     actor.can_focus = false;
                 } else {
@@ -1076,6 +1096,11 @@ export default class MaterialPanelExtension extends Extension {
                         actor.disconnect(state.showSignal);
                         state.showSignal = 0;
                     }
+                    if (state.visibleSignal) {
+                        actor.disconnect(state.visibleSignal);
+                        state.visibleSignal = 0;
+                    }
+                    actor.opacity = state.opacity ?? 255;
                     actor.reactive = state.reactive;
                     actor.can_focus = state.canFocus;
                     if (state.hiddenByExtension) {
@@ -1311,7 +1336,15 @@ export default class MaterialPanelExtension extends Extension {
                         // The actor may have been destroyed by another extension.
                     }
                 }
+                if (state.visibleSignal) {
+                    try {
+                        actor.disconnect(state.visibleSignal);
+                    } catch (_error) {
+                        // The actor may have been destroyed by another extension.
+                    }
+                }
                 actor.remove_style_class_name?.('mp-hidden-control');
+                actor.opacity = state.opacity ?? 255;
                 if (state.parent && actor.get_parent() !== state.parent) {
                     actor.get_parent()?.remove_child(actor);
                     state.parent.add_child(actor);
