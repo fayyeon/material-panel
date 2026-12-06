@@ -43,9 +43,9 @@ const SYSTEM_ITEMS = [
 ];
 
 const SECTION_ITEMS = [
-    ['system', 'Header controls', 'preferences-system-symbolic'],
     ['sliders', 'Sliders', 'audio-volume-high-symbolic'],
     ['tiles', 'Tiles', 'view-grid-symbolic'],
+    ['system', 'Header controls', 'preferences-system-symbolic'],
 ];
 
 const PLAYER_SECTION_ITEM = ['player', 'Material Player', 'multimedia-player-symbolic'];
@@ -81,8 +81,40 @@ function itemOrder(settings, key, defaults, items) {
     return result.filter(id => items.has(id));
 }
 
+function findHeaderBar(widget) {
+    if (widget instanceof Adw.HeaderBar)
+        return widget;
+    for (let child = widget.get_first_child(); child; child = child.get_next_sibling()) {
+        const found = findHeaderBar(child);
+        if (found)
+            return found;
+    }
+    return null;
+}
+
+function addAboutButton(window, applicationName, website) {
+    const headerBar = findHeaderBar(window);
+    if (!headerBar)
+        return;
+    const infoBtn = new Gtk.Button({
+        icon_name: 'info-outline-symbolic',
+        tooltip_text: `About ${applicationName}`,
+    });
+    infoBtn.connect('clicked', () => {
+        const about = new Adw.AboutDialog({
+            application_name: applicationName,
+            developer_name: 'fayyeon',
+            website,
+            license_type: Gtk.License.GPL_3_0,
+        });
+        about.present(window);
+    });
+    headerBar.pack_start(infoBtn);
+}
+
 export default class MaterialPanelPreferences extends ExtensionPreferences {
     fillPreferencesWindow(window) {
+        addAboutButton(window, 'Material Panel', 'https://github.com/fayyeon/material-panel');
         this._settings = this.getSettings();
         const page = new Adw.PreferencesPage({
             title: 'Quick Settings',
@@ -203,9 +235,9 @@ export default class MaterialPanelPreferences extends ExtensionPreferences {
             this._sectionGroup.remove(row);
         this._sectionGroup._materialPanelRows = [];
 
-        const activeSections = [...SECTION_ITEMS];
-        if (this._isMaterialPlayerInQuickSettings())
-            activeSections.push(PLAYER_SECTION_ITEM);
+        const activeSections = this._isMaterialPlayerInQuickSettings()
+            ? [SECTION_ITEMS[0], SECTION_ITEMS[1], PLAYER_SECTION_ITEM, SECTION_ITEMS[2]]
+            : [...SECTION_ITEMS];
 
         const defaults = activeSections.map(([id]) => id);
         const saved = this._settings.get_strv('section-order');

@@ -2,9 +2,9 @@
 <schemalist>
   <schema id="org.gnome.shell.extensions.material-panel" path="/org/gnome/shell/extensions/material-panel/">
     <key name="section-order" type="as">
-      <default>['system', 'sliders', 'tiles', 'player']</default>
+      <default>['sliders', 'tiles', 'player', 'system']</default>
       <summary>Section order</summary>
-      <description>Order of Header controls, Sliders, Tiles, and Material Player sections.</description>
+      <description>Order of Sliders, Tiles, Material Player, and Header controls sections.</description>
     </key>
     <key name="slider-order" type="as">
       <default>[]</default>

@@ -7,7 +7,7 @@ import St from 'gi://St';
 
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import * as SystemActions from 'resource:///org/gnome/shell/misc/systemActions.js';
-import {Extension} from 'resource:///org/gnome/shell/extensions/extension.js';
+import { Extension } from 'resource:///org/gnome/shell/extensions/extension.js';
 
 const GRID_LABELS = {
     'volume-output': 'Volume',
@@ -92,7 +92,7 @@ function actorLabel(actor, id, labels) {
         return labels[id];
 
     for (const value of [actor?.title, actor?.accessible_name,
-        actor?._title?.text, actor?.slider?.accessible_name]) {
+    actor?._title?.text, actor?.slider?.accessible_name]) {
         if (typeof value === 'string' && value.trim())
             return value.trim();
     }
@@ -145,29 +145,28 @@ export default class MaterialPanelExtension extends Extension {
             );
             this._menuOpenSignalId = this._menu.connect('open-state-changed', (_menu, open) => {
                 if (open) {
+                    const playerInBox = this._menu?.box?.get_children?.().find(actor =>
+                        actor.has_style_class_name?.('material-player-card'));
+                    if (playerInBox)
+                        this._applyGridOrder(this._gridItemMap());
+
                     const animate = !this._settings?.get_boolean('reduce-animation') && this._grid;
                     if (animate) {
                         this._grid.remove_all_transitions();
                         this._grid.opacity = 0;
-                        this._grid.translation_y = -10;
+                        this._grid.translation_y = -14;
+                        GLib.idle_add(GLib.PRIORITY_HIGH_IDLE, () => {
+                            if (this._grid && this._menu?.isOpen) {
+                                this._grid.ease({
+                                    opacity: 255,
+                                    translation_y: 0,
+                                    duration: 240,
+                                    mode: Clutter.AnimationMode.EASE_OUT_CUBIC,
+                                });
+                            }
+                            return GLib.SOURCE_REMOVE;
+                        });
                     }
-                    this._applyGridOrder(this._gridItemMap());
-                    for (const state of this._sliderStates.values())
-                        state.slider?.queue_repaint();
-                    GLib.idle_add(GLib.PRIORITY_DEFAULT_IDLE, () => {
-                        this._applyGridOrder(this._gridItemMap());
-                        for (const state of this._sliderStates.values())
-                            state.slider?.queue_repaint();
-                        if (animate && this._grid && this._menu?.isOpen) {
-                            this._grid.ease({
-                                opacity: 255,
-                                translation_y: 0,
-                                duration: 180,
-                                mode: Clutter.AnimationMode.EASE_OUT_QUAD,
-                            });
-                        }
-                        return GLib.SOURCE_REMOVE;
-                    });
                 } else if (this._grid) {
                     this._grid.remove_all_transitions();
                     this._grid.opacity = 255;
@@ -331,8 +330,10 @@ export default class MaterialPanelExtension extends Extension {
         if (this._systemBox) {
             const children = this._systemBox.get_children();
             const index = children.indexOf(actor);
-            return ({0: 'battery', 2: 'screenshot', 3: 'settings',
-                5: 'lock', 6: 'power-menu'})[index] ?? null;
+            return ({
+                0: 'battery', 2: 'screenshot', 3: 'settings',
+                5: 'lock', 6: 'power-menu'
+            })[index] ?? null;
         }
         return null;
     }
@@ -457,7 +458,7 @@ export default class MaterialPanelExtension extends Extension {
     _restoreBatteryPill() {
         if (!this._batteryPillState)
             return;
-        const {actor, xExpand, xAlign} = this._batteryPillState;
+        const { actor, xExpand, xAlign } = this._batteryPillState;
         try {
             actor.x_expand = xExpand;
             actor.x_align = xAlign;
@@ -530,7 +531,7 @@ export default class MaterialPanelExtension extends Extension {
                 style_class: item.isPowerOff
                     ? 'material-panel-power-circle power-off'
                     : 'material-panel-power-circle',
-                child: new St.Icon({icon_name: item.icon}),
+                child: new St.Icon({ icon_name: item.icon }),
                 can_focus: true,
                 x_align: Clutter.ActorAlign.CENTER,
             });
@@ -696,401 +697,403 @@ export default class MaterialPanelExtension extends Extension {
         const modalGrab = Main.pushModal(backdrop);
         let animIdle = 0;
         if (!this._settings?.get_boolean('reduce-animation')) {
-            animIdle = GLib.idle_add(GLib.PRIORITY_DEFAULT_IDLE, () => {
+            animIdle = GLib.idle_add(GLib.PRIORITY_HIGH_IDLE, () => {
                 if (this._powerModal?.backdrop === backdrop) {
                     this._powerModal.animIdle = 0;
                     backdrop.ease({
                         opacity: 255,
-                        duration: 180,
-                        mode: Clutter.AnimationMode.EASE_OUT_QUAD,
+                        duration: 200,
+                        mode: Clutter.AnimationMode.EASE_OUT_CUBIC,
                     });
                     card.ease({
                         opacity: 255,
                         translation_y: 0,
-                        duration: 180,
-                        mode: Clutter.AnimationMode.EASE_OUT_QUAD,
+                        duration: 240,
+                        mode: Clutter.AnimationMode.EASE_OUT_CUBIC,
                     });
                 }
                 return GLib.SOURCE_REMOVE;
             });
         }
-        this._powerModal = {backdrop, modalGrab, animIdle};
-    }
+            this._powerModal = { backdrop, modalGrab, animIdle };
+        }
 
-    _syncSystemButtonAnimations(systemItems = this._systemItemMap()) {
-        for (const id of ['screenshot', 'settings', 'lock', 'power-menu']) {
-            const btn = systemItems.get(id);
-            if (!btn || this._topAnimSignals.has(btn))
-                continue;
-            const pressId = btn.connect('button-press-event', () => {
-                if (!this._settings?.get_boolean('reduce-animation')) {
-                    btn.set_pivot_point(0.5, 0.5);
-                    btn.set_scale(0.88, 0.88);
-                    btn.ease({
-                        scale_x: 1,
-                        scale_y: 1,
-                        duration: 180,
-                        mode: Clutter.AnimationMode.EASE_OUT_BACK,
+        _syncSystemButtonAnimations(systemItems = this._systemItemMap()) {
+            for (const id of ['screenshot', 'settings', 'lock', 'power-menu']) {
+                const btn = systemItems.get(id);
+                if (!btn || this._topAnimSignals.has(btn))
+                    continue;
+                const pressId = btn.connect('button-press-event', () => {
+                    if (!this._settings?.get_boolean('reduce-animation')) {
+                            btn.set_pivot_point(0.5, 0.5);
+                            btn.set_scale(0.88, 0.88);
+                            btn.ease({
+                                scale_x: 1,
+                                scale_y: 1,
+                                duration: 180,
+                                mode: Clutter.AnimationMode.EASE_OUT_BACK,
+                            });
+                        }
+                        return Clutter.EVENT_PROPAGATE;
                     });
+                this._topAnimSignals.set(btn, pressId);
+            }
+        }
+
+        _restoreSystemButtonAnimations() {
+            for (const [btn, pressId] of this._topAnimSignals) {
+                try {
+                    btn.disconnect(pressId);
+                    btn.set_scale(1, 1);
+                } catch (_error) {
+                    // Actor may have been destroyed during teardown.
                 }
-                return Clutter.EVENT_PROPAGATE;
-            });
-            this._topAnimSignals.set(btn, pressId);
+            }
+            this._topAnimSignals.clear();
         }
-    }
 
-    _restoreSystemButtonAnimations() {
-        for (const [btn, pressId] of this._topAnimSignals) {
+        _openPowerModalAnimatedSetup(backdrop, card) {
+            if (this._settings?.get_boolean('reduce-animation'))
+                return;
+            backdrop.opacity = 0;
+            card.opacity = 0;
+            card.translation_y = -14;
+        }
+
+        _closePowerModal() {
+            if (!this._powerModal)
+                return;
+            const { backdrop, modalGrab, animIdle } = this._powerModal;
+            this._powerModal = null;
+            if (animIdle)
+                GLib.source_remove(animIdle);
             try {
-                btn.disconnect(pressId);
-                btn.set_scale(1, 1);
+                if (modalGrab)
+                    Main.popModal(modalGrab);
             } catch (_error) {
-                // Actor may have been destroyed during teardown.
+                // Modal may already be popped.
             }
-        }
-        this._topAnimSignals.clear();
-    }
-
-    _openPowerModalAnimatedSetup(backdrop, card) {
-        if (!!this._settings?.get_boolean('reduce-animation'))
-            return;
-        backdrop.opacity = 0;
-        card.opacity = 0;
-        card.translation_y = -10;
-    }
-
-    _closePowerModal() {
-        if (!this._powerModal)
-            return;
-        const {backdrop, modalGrab, animIdle} = this._powerModal;
-        this._powerModal = null;
-        if (animIdle)
-            GLib.source_remove(animIdle);
-        try {
-            if (modalGrab)
-                Main.popModal(modalGrab);
-        } catch (_error) {
-            // Modal may already be popped.
-        }
-        if (backdrop.get_parent())
-            backdrop.get_parent().remove_child(backdrop);
-        backdrop.destroy();
-    }
-
-    _rememberItems(key, items, labels) {
-        const values = [];
-        for (const [id, actor] of items) {
-            if (id === 'system-controls')
-                continue;
-            const label = actorLabel(actor, id, labels).replace(/[\t\n|]/g, ' ').trim();
-            const iconName = actorIconName(actor).replace(/[\t\n|]/g, ' ');
-            const category = key === 'known-system-items'
-                ? 'system'
-                : (actor.has_style_class_name('quick-slider') ? 'slider' : 'tile');
-            values.push(`${id}\t${label}\t${iconName}\t${category}`);
+            if (backdrop.get_parent())
+                backdrop.get_parent().remove_child(backdrop);
+            backdrop.destroy();
         }
 
-        const oldValues = this._settings.get_strv(key);
-        if (values.length !== oldValues.length || values.some((v, i) => v !== oldValues[i]))
-            this._settings.set_strv(key, values);
-    }
-
-    _migrateGridOrder(items) {
-        const sliderOrder = this._settings.get_strv('slider-order');
-        const tileOrder = this._settings.get_strv('tile-order');
-        const previousOrder = this._settings.get_strv('grid-order');
-        if (sliderOrder.length || tileOrder.length || !previousOrder.length)
-            return;
-
-        const sliders = [];
-        const tiles = [];
-        for (const id of previousOrder) {
-            const actor = items.get(id);
-            if (actor?.has_style_class_name('quick-slider'))
-                sliders.push(id);
-            else if (actor)
-                tiles.push(id);
-        }
-        if (sliders.length)
-            this._settings.set_strv('slider-order', sliders);
-        if (tiles.length)
-            this._settings.set_strv('tile-order', tiles);
-    }
-
-    _syncTileSubtitles(items) {
-        const special = new Set(['wifi', 'bluetooth', 'power-mode']);
-        for (const [id, actor] of items) {
-            if (actor.has_style_class_name('quick-slider') ||
-                (!actor.has_style_class_name('quick-toggle') &&
-                 !actor.has_style_class_name('quick-toggle-has-menu')))
-                continue;
-
-            const hasTitle = Boolean((actor.title || actor._title?.text || '').trim());
-            const hasIcon = Boolean(actorIconName(actor));
-            if (!hasTitle && !hasIcon) {
-                if (actor.visible)
-                    actor.hide();
-                continue;
+        _rememberItems(key, items, labels) {
+            const values = [];
+            for (const [id, actor] of items) {
+                if (id === 'system-controls')
+                    continue;
+                const label = actorLabel(actor, id, labels).replace(/[\t\n|]/g, ' ').trim();
+                const iconName = actorIconName(actor).replace(/[\t\n|]/g, ' ');
+                const category = key === 'known-system-items'
+                    ? 'system'
+                    : (actor.has_style_class_name('quick-slider') ? 'slider' : 'tile');
+                values.push(`${id}\t${label}\t${iconName}\t${category}`);
             }
 
-            let state = this._tileSubtitleStates.get(actor);
-            if (!state) {
-                state = {
-                    id,
-                    nativeSubtitle: actor.subtitle ?? '',
-                    writing: false,
-                    subtitleSignal: 0,
-                    checkedSignal: 0,
-                };
-                state.subtitleSignal = actor.connect('notify::subtitle', () => {
-                    if (!state.writing)
-                        state.nativeSubtitle = actor.subtitle ?? '';
-                    this._applyTileSubtitle(actor, state, special);
+            const oldValues = this._settings.get_strv(key);
+            if (values.length !== oldValues.length || values.some((v, i) => v !== oldValues[i]))
+                this._settings.set_strv(key, values);
+        }
+
+        _migrateGridOrder(items) {
+            const sliderOrder = this._settings.get_strv('slider-order');
+            const tileOrder = this._settings.get_strv('tile-order');
+            const previousOrder = this._settings.get_strv('grid-order');
+            if (sliderOrder.length || tileOrder.length || !previousOrder.length)
+                return;
+
+            const sliders = [];
+            const tiles = [];
+            for (const id of previousOrder) {
+                const actor = items.get(id);
+                if (actor?.has_style_class_name('quick-slider'))
+                    sliders.push(id);
+                else if (actor)
+                    tiles.push(id);
+            }
+            if (sliders.length)
+                this._settings.set_strv('slider-order', sliders);
+            if (tiles.length)
+                this._settings.set_strv('tile-order', tiles);
+        }
+
+        _syncTileSubtitles(items) {
+            const special = new Set(['wifi', 'bluetooth', 'power-mode']);
+            for (const [id, actor] of items) {
+                if (actor.has_style_class_name('quick-slider') ||
+                    (!actor.has_style_class_name('quick-toggle') &&
+                        !actor.has_style_class_name('quick-toggle-has-menu')))
+                    continue;
+
+                const hasTitle = Boolean((actor.title || actor._title?.text || '').trim());
+                const hasIcon = Boolean(actorIconName(actor));
+                if (!hasTitle && !hasIcon) {
+                    if (actor.visible)
+                        actor.hide();
+                    continue;
+                }
+
+                let state = this._tileSubtitleStates.get(actor);
+                if (!state) {
+                    state = {
+                        id,
+                        nativeSubtitle: actor.subtitle ?? '',
+                        writing: false,
+                        subtitleSignal: 0,
+                        checkedSignal: 0,
+                    };
+                    state.subtitleSignal = actor.connect('notify::subtitle', () => {
+                        if (!state.writing)
+                            state.nativeSubtitle = actor.subtitle ?? '';
+                        this._applyTileSubtitle(actor, state, special);
+                    });
+                    state.checkedSignal = actor.connect('notify::checked', () =>
+                        this._applyTileSubtitle(actor, state, special));
+                    this._tileSubtitleStates.set(actor, state);
+                } else {
+                    state.id = id;
+                }
+                this._applyTileSubtitle(actor, state, special);
+            }
+        }
+
+        _applyTileSubtitle(actor, state, special) {
+            if (typeof actor.checked !== 'boolean')
+                return;
+            const isSpecial = special.has(state.id) || state.id.startsWith('bluetooth-');
+            const subtitle = actor.checked
+                ? (isSpecial && state.nativeSubtitle ? state.nativeSubtitle : 'On')
+                : 'Off';
+            if ((actor.subtitle ?? '') === subtitle)
+                return;
+            state.writing = true;
+            actor.subtitle = subtitle;
+            state.writing = false;
+        }
+
+        _restoreTileSubtitles() {
+            for (const [actor, state] of this._tileSubtitleStates) {
+                try {
+                    actor.disconnect(state.subtitleSignal);
+                    actor.disconnect(state.checkedSignal);
+                    actor.subtitle = state.nativeSubtitle;
+                } catch (_error) {
+                    // A tile can be removed by another extension during teardown.
+                }
+            }
+            this._tileSubtitleStates.clear();
+        }
+
+        _syncSliderMode(items = this._gridItemMap()) {
+            if (!this._settings)
+                return;
+            this._grid?.add_style_class_name('material-panel-aosp-sliders');
+            this._installSliderDecorations(items);
+        }
+
+        _installSliderDecorations(items) {
+            for (const [id, actor] of items) {
+                if (!actor.has_style_class_name('quick-slider') || this._sliderStates.has(actor))
+                    continue;
+
+                const slider = actor.slider;
+                if (!slider)
+                    continue;
+
+                const iconButton = actor._iconButton ?? null;
+                const iconWasVisible = iconButton?.visible ?? false;
+                let iconShowId = 0;
+                if (iconButton) {
+                    iconButton.hide();
+                    iconShowId = iconButton.connect('show', () => iconButton.hide());
+                }
+
+                const repaintId = slider.connect_after('repaint', (area) =>
+                    this._drawAospSlider(area, id));
+                this._sliderStates.set(actor, {
+                    actor,
+                    slider,
+                    repaintId,
+                    iconButton,
+                    iconWasVisible,
+                    iconShowId,
                 });
-                state.checkedSignal = actor.connect('notify::checked', () =>
-                    this._applyTileSubtitle(actor, state, special));
-                this._tileSubtitleStates.set(actor, state);
-            } else {
-                state.id = id;
-            }
-            this._applyTileSubtitle(actor, state, special);
-        }
-    }
-
-    _applyTileSubtitle(actor, state, special) {
-        if (typeof actor.checked !== 'boolean')
-            return;
-        const isSpecial = special.has(state.id) || state.id.startsWith('bluetooth-');
-        const subtitle = actor.checked
-            ? (isSpecial && state.nativeSubtitle ? state.nativeSubtitle : 'On')
-            : 'Off';
-        if ((actor.subtitle ?? '') === subtitle)
-            return;
-        state.writing = true;
-        actor.subtitle = subtitle;
-        state.writing = false;
-    }
-
-    _restoreTileSubtitles() {
-        for (const [actor, state] of this._tileSubtitleStates) {
-            try {
-                actor.disconnect(state.subtitleSignal);
-                actor.disconnect(state.checkedSignal);
-                actor.subtitle = state.nativeSubtitle;
-            } catch (_error) {
-                // A tile can be removed by another extension during teardown.
-            }
-        }
-        this._tileSubtitleStates.clear();
-    }
-
-    _syncSliderMode(items = this._gridItemMap()) {
-        if (!this._settings)
-            return;
-        this._grid?.add_style_class_name('material-panel-aosp-sliders');
-        this._installSliderDecorations(items);
-    }
-
-    _installSliderDecorations(items) {
-        for (const [id, actor] of items) {
-            if (!actor.has_style_class_name('quick-slider') || this._sliderStates.has(actor))
-                continue;
-
-            const slider = actor.slider;
-            if (!slider)
-                continue;
-
-            const iconButton = actor._iconButton ?? null;
-            const iconWasVisible = iconButton?.visible ?? false;
-            let iconShowId = 0;
-            if (iconButton) {
-                iconButton.hide();
-                iconShowId = iconButton.connect('show', () => iconButton.hide());
-            }
-
-            const repaintId = slider.connect_after('repaint', (area) =>
-                this._drawAospSlider(area, id));
-            this._sliderStates.set(actor, {
-                actor,
-                slider,
-                repaintId,
-                iconButton,
-                iconWasVisible,
-                iconShowId,
-            });
-            slider.queue_repaint();
-        }
-    }
-
-    _drawRoundedPill(cr, x, y, w, h) {
-        const r = Math.min(h / 2, w / 2);
-        cr.newSubPath();
-        cr.arc(x + w - r, y + r, r, -Math.PI / 2, Math.PI / 2);
-        cr.arc(x + r, y + r, r, Math.PI / 2, (3 * Math.PI) / 2);
-        cr.closePath();
-    }
-
-    _drawSliderIcon(cr, cx, cy, id, fraction) {
-        cr.save();
-        cr.setSourceRGBA(0.125, 0.125, 0.165, 0.95);
-        cr.setLineCap(1);
-        cr.setLineJoin(1);
-
-        if (id === 'brightness' || id === 'keyboard-brightness') {
-            const coreR = 2.8 + fraction * 1.4;
-            const innerR = coreR + 1.8;
-            const outerR = innerR + 1.6 + fraction * 1.8;
-            cr.arc(cx, cy, coreR, 0, Math.PI * 2);
-            cr.fill();
-            cr.setLineWidth(1.6);
-            for (let i = 0; i < 8; i++) {
-                const angle = (i * Math.PI) / 4;
-                cr.moveTo(cx + Math.cos(angle) * innerR, cy + Math.sin(angle) * innerR);
-                cr.lineTo(cx + Math.cos(angle) * outerR, cy + Math.sin(angle) * outerR);
-            }
-            cr.stroke();
-        } else {
-            // Speaker body
-            cr.moveTo(cx - 5.5, cy - 2.2);
-            cr.lineTo(cx - 2.8, cy - 2.2);
-            cr.lineTo(cx + 0.5, cy - 5.0);
-            cr.lineTo(cx + 0.5, cy + 5.0);
-            cr.lineTo(cx - 2.8, cy + 2.2);
-            cr.lineTo(cx - 5.5, cy + 2.2);
-            cr.closePath();
-            cr.fill();
-
-            cr.setLineWidth(1.5);
-            if (fraction <= 0.01) {
-                cr.moveTo(cx + 2.5, cy - 2.5);
-                cr.lineTo(cx + 6.5, cy + 2.5);
-                cr.moveTo(cx + 6.5, cy - 2.5);
-                cr.lineTo(cx + 2.5, cy + 2.5);
-                cr.stroke();
-            } else {
-                const waves = fraction > 0.7 ? 3 : (fraction > 0.35 ? 2 : 1);
-                for (let w = 1; w <= waves; w++) {
-                    const r = 1.6 + w * 2.1;
-                    cr.newSubPath();
-                    cr.arc(cx + 0.8, cy, r, -Math.PI / 3.2, Math.PI / 3.2);
-                }
-                cr.stroke();
-            }
-        }
-        cr.restore();
-    }
-
-    _drawAospSlider(slider, id) {
-        const cr = slider.get_context();
-        const [width, height] = slider.get_surface_size();
-        if (width <= 0 || height <= 0) {
-            cr.$dispose();
-            return;
-        }
-
-        const maxVal = slider._maxValue ?? slider.maximum_value ?? 1.0;
-        const rawVal = slider.value ?? 0;
-        const fraction = Math.clamp(rawVal / maxVal, 0, 1);
-        const isOverdrive = maxVal > 1.0 && rawVal > 1.001;
-
-        const rtl = slider.get_text_direction() === Clutter.TextDirection.RTL;
-        const pillH = Math.min(38, height);
-        const pillY = (height - pillH) / 2;
-        const fillW = Math.max(pillH, width * fraction);
-        const fillX = rtl ? width - fillW : 0;
-
-        const trackH = 4;
-        const trackY = (height - trackH) / 2;
-        cr.setSourceRGBA(0.71, 0.71, 0.76, 0.45);
-        this._drawRoundedPill(cr, 0, trackY, width, trackH);
-        cr.fill();
-
-        if (isOverdrive) {
-            cr.setSourceRGBA(0.95, 0.43, 0.42, 1.0);
-        } else {
-            const themeColor = slider.get_theme_node().get_foreground_color();
-            cr.setSourceRGBA(
-                themeColor.red / 255,
-                themeColor.green / 255,
-                themeColor.blue / 255,
-                themeColor.alpha / 255
-            );
-        }
-        this._drawRoundedPill(cr, fillX, pillY, fillW, pillH);
-        cr.fill();
-
-        const iconCx = rtl ? fillX + 19 : fillX + fillW - 19;
-        this._drawSliderIcon(cr, iconCx, height / 2, id, fraction);
-
-        cr.$dispose();
-    }
-
-    _restoreSliderDecorations() {
-        for (const state of this._sliderStates.values()) {
-            const {slider, repaintId, iconButton, iconWasVisible, iconShowId} = state;
-            try {
-                if (iconShowId && iconButton)
-                    iconButton.disconnect(iconShowId);
-                if (iconButton && iconWasVisible)
-                    iconButton.show();
-                if (repaintId)
-                    slider.disconnect(repaintId);
                 slider.queue_repaint();
-            } catch (_error) {
-                // Slider may have been destroyed during teardown.
             }
         }
-        this._sliderStates.clear();
-    }
 
-    _applyHidden(items) {
-        this._actorStates ??= new Map();
-        const hidden = new Set(this._settings.get_strv('hidden-items'));
-        for (const [id, actor] of items) {
-            if (id === 'system-controls')
-                continue;
-            const state = this._actorStates.get(actor) ?? {
-                visible: actor.visible,
-                reactive: actor.reactive,
-                canFocus: actor.can_focus,
-                showSignal: 0,
-                hiddenByExtension: false,
-                parent: actor.get_parent(),
-            };
-            this._actorStates.set(actor, state);
+        _drawRoundedPill(cr, x, y, w, h) {
+            const r = Math.min(h / 2, w / 2);
+            cr.newSubPath();
+            cr.arc(x + w - r, y + r, r, -Math.PI / 2, Math.PI / 2);
+            cr.arc(x + r, y + r, r, Math.PI / 2, (3 * Math.PI) / 2);
+            cr.closePath();
+        }
 
-            if (hidden.has(id)) {
-                state.hiddenByExtension = true;
-                if (!state.showSignal) {
-                    state.showSignal = actor.connect('show', () => {
-                        if (this._settings.get_strv('hidden-items').includes(id))
-                            actor.hide();
-                    });
+        _drawSliderIcon(cr, cx, cy, id, fraction) {
+            cr.save();
+            cr.setSourceRGBA(0.125, 0.125, 0.165, 0.95);
+            cr.setLineCap(1);
+            cr.setLineJoin(1);
+
+            if (id === 'brightness' || id === 'keyboard-brightness') {
+                const coreR = 2.8 + fraction * 1.4;
+                const innerR = coreR + 1.8;
+                const outerR = innerR + 1.6 + fraction * 1.8;
+                cr.arc(cx, cy, coreR, 0, Math.PI * 2);
+                cr.fill();
+                cr.setLineWidth(1.6);
+                for (let i = 0; i < 8; i++) {
+                    const angle = (i * Math.PI) / 4;
+                    cr.moveTo(cx + Math.cos(angle) * innerR, cy + Math.sin(angle) * innerR);
+                    cr.lineTo(cx + Math.cos(angle) * outerR, cy + Math.sin(angle) * outerR);
                 }
-                actor.hide();
-                actor.can_focus = false;
+                cr.stroke();
             } else {
-                actor.remove_style_class_name?.('mp-hidden-control');
-                if (state.showSignal) {
-                    actor.disconnect(state.showSignal);
-                    state.showSignal = 0;
+                // Speaker body
+                cr.moveTo(cx - 5.5, cy - 2.2);
+                cr.lineTo(cx - 2.8, cy - 2.2);
+                cr.lineTo(cx + 0.5, cy - 5.0);
+                cr.lineTo(cx + 0.5, cy + 5.0);
+                cr.lineTo(cx - 2.8, cy + 2.2);
+                cr.lineTo(cx - 5.5, cy + 2.2);
+                cr.closePath();
+                cr.fill();
+
+                cr.setLineWidth(1.5);
+                if (fraction <= 0.01) {
+                    cr.moveTo(cx + 2.5, cy - 2.5);
+                    cr.lineTo(cx + 6.5, cy + 2.5);
+                    cr.moveTo(cx + 6.5, cy - 2.5);
+                    cr.lineTo(cx + 2.5, cy + 2.5);
+                    cr.stroke();
+                } else {
+                    const waves = fraction > 0.7 ? 3 : (fraction > 0.35 ? 2 : 1);
+                    for (let w = 1; w <= waves; w++) {
+                        const r = 1.6 + w * 2.1;
+                        cr.newSubPath();
+                        cr.arc(cx + 0.8, cy, r, -Math.PI / 3.2, Math.PI / 3.2);
+                    }
+                    cr.stroke();
                 }
-                actor.reactive = state.reactive;
-                actor.can_focus = state.canFocus;
-                if (state.hiddenByExtension) {
-                    state.hiddenByExtension = false;
-                    if (!actor.visible && state.visible)
-                        actor.show();
+            }
+            cr.restore();
+        }
+
+        _drawAospSlider(slider, id) {
+            const cr = slider.get_context();
+            const [width, height] = slider.get_surface_size();
+            if (width <= 0 || height <= 0) {
+                cr.$dispose();
+                return;
+            }
+
+            const maxVal = slider._maxValue ?? slider.maximum_value ?? 1.0;
+            const rawVal = slider.value ?? 0;
+            const fraction = Math.clamp(rawVal / maxVal, 0, 1);
+            const isOverdrive = maxVal > 1.0 && rawVal > 1.001;
+
+            const rtl = slider.get_text_direction() === Clutter.TextDirection.RTL;
+            const pillH = Math.min(38, height);
+            const pillY = (height - pillH) / 2;
+            const fillW = Math.max(pillH, width * fraction);
+            const fillX = rtl ? width - fillW : 0;
+
+            const trackH = 4;
+            const trackY = (height - trackH) / 2;
+            cr.setSourceRGBA(0.71, 0.71, 0.76, 0.45);
+            this._drawRoundedPill(cr, 0, trackY, width, trackH);
+            cr.fill();
+
+            if (isOverdrive) {
+                cr.setSourceRGBA(0.95, 0.43, 0.42, 1.0);
+            } else {
+                const themeColor = slider.get_theme_node().get_foreground_color();
+                cr.setSourceRGBA(
+                    themeColor.red / 255,
+                    themeColor.green / 255,
+                    themeColor.blue / 255,
+                    themeColor.alpha / 255
+                );
+            }
+            this._drawRoundedPill(cr, fillX, pillY, fillW, pillH);
+            cr.fill();
+
+            const iconCx = rtl ? fillX + 19 : fillX + fillW - 19;
+            this._drawSliderIcon(cr, iconCx, height / 2, id, fraction);
+
+            cr.$dispose();
+        }
+
+        _restoreSliderDecorations() {
+            for (const state of this._sliderStates.values()) {
+                const { slider, repaintId, iconButton, iconWasVisible, iconShowId } = state;
+                try {
+                    if (iconShowId && iconButton)
+                        iconButton.disconnect(iconShowId);
+                    if (iconButton && iconWasVisible)
+                        iconButton.show();
+                    if (repaintId)
+                        slider.disconnect(repaintId);
+                    slider.queue_repaint();
+                } catch (_error) {
+                    // Slider may have been destroyed during teardown.
+                }
+            }
+            this._sliderStates.clear();
+        }
+
+        _applyHidden(items) {
+            this._actorStates ??= new Map();
+            const hidden = new Set(this._settings.get_strv('hidden-items'));
+            for (const [id, actor] of items) {
+                if (id === 'system-controls')
+                    continue;
+                const state = this._actorStates.get(actor) ?? {
+                    visible: actor.visible,
+                    reactive: actor.reactive,
+                    canFocus: actor.can_focus,
+                    showSignal: 0,
+                    hiddenByExtension: false,
+                    parent: actor.get_parent(),
+                };
+                this._actorStates.set(actor, state);
+
+                if (hidden.has(id)) {
+                    state.hiddenByExtension = true;
+                    if (!state.showSignal) {
+                        state.showSignal = actor.connect('show', () => {
+                            if (this._settings.get_strv('hidden-items').includes(id))
+                                actor.hide();
+                        });
+                    }
+                    actor.hide();
+                    actor.can_focus = false;
+                } else {
+                    actor.remove_style_class_name?.('mp-hidden-control');
+                    if (state.showSignal) {
+                        actor.disconnect(state.showSignal);
+                        state.showSignal = 0;
+                    }
+                    actor.reactive = state.reactive;
+                    actor.can_focus = state.canFocus;
+                    if (state.hiddenByExtension) {
+                        state.hiddenByExtension = false;
+                        if (!actor.visible && state.visible)
+                            actor.show();
+                    }
                 }
             }
         }
-    }
 
     _captureGridBaseline() {
         this._gridBaseline ??= [];
         this._gridSpans ??= new Map();
         const layout = this._grid.layout_manager;
         for (const actor of this._gridActors()) {
+            if (actor.has_style_class_name?.('material-player-card'))
+                continue;
             if (!this._gridBaseline.includes(actor))
                 this._gridBaseline.push(actor);
             try {
@@ -1104,282 +1107,292 @@ export default class MaterialPanelExtension extends Extension {
         }
     }
 
-    _replaceGridSequence(sequence) {
-        if (!this._grid)
-            return;
+        _replaceGridSequence(sequence) {
+            if (!this._grid)
+                return;
 
-        const allActors = this._gridActors();
-        const playerActor = this._findMaterialPlayerCard();
-        const pool = playerActor && !allActors.includes(playerActor)
-            ? [...allActors, playerActor]
-            : allActors;
-        const ordered = sequence.filter(actor => pool.includes(actor));
-        for (const actor of allActors) {
-            if (!ordered.includes(actor))
-                ordered.push(actor);
-        }
+            const allActors = this._gridActors();
+            const playerActor = this._findMaterialPlayerCard();
+            const pool = playerActor && !allActors.includes(playerActor)
+                ? [...allActors, playerActor]
+                : allActors;
+            const ordered = sequence.filter(actor => pool.includes(actor));
+            for (const actor of allActors) {
+                if (!ordered.includes(actor))
+                    ordered.push(actor);
+            }
 
-        if (allActors.length === ordered.length &&
-            allActors.every((actor, index) => actor === ordered[index]))
-            return;
+            if (allActors.length === ordered.length &&
+                allActors.every((actor, index) => actor === ordered[index]))
+                return;
 
-        const layout = this._grid.layout_manager;
-        const spans = new Map(ordered.map(actor => [
-            actor,
-            this._gridSpans?.get(actor) ??
+            const layout = this._grid.layout_manager;
+            const spans = new Map(ordered.map(actor => [
+                actor,
+                this._gridSpans?.get(actor) ??
                 (actor.has_style_class_name('quick-settings-system-item') ||
-                 actor.has_style_class_name('quick-slider') ||
-                 actor.has_style_class_name('material-player-card') ? 2 : 1),
-        ]));
-        for (const actor of ordered) {
-            if (actor.get_parent())
-                actor.get_parent().remove_child(actor);
+                    actor.has_style_class_name('quick-slider') ||
+                    actor.has_style_class_name('material-player-card') ? 2 : 1),
+            ]));
+            for (const actor of ordered) {
+                if (actor.get_parent())
+                    actor.get_parent().remove_child(actor);
+            }
+
+            const placeholder = this._grid.get_children().find(actor =>
+                !actor.get_style_class_name?.());
+            let index = placeholder ? this._grid.get_children().indexOf(placeholder) :
+                this._grid.get_n_children();
+            for (const actor of ordered) {
+                this._grid.insert_child_at_index(actor, index++);
+                try {
+                    layout.child_set_property(this._grid, actor, 'column-span', spans.get(actor));
+                } catch (error) {
+                    console.error(`Material Panel: couldn't restore tile width: ${error.message}`);
+                }
+            }
+            this._grid.queue_relayout();
         }
 
-        const placeholder = this._grid.get_children().find(actor =>
-            !actor.get_style_class_name?.());
-        let index = placeholder ? this._grid.get_children().indexOf(placeholder) :
-            this._grid.get_n_children();
-        for (const actor of ordered) {
-            this._grid.insert_child_at_index(actor, index++);
-            try {
-                layout.child_set_property(this._grid, actor, 'column-span', spans.get(actor));
-            } catch (error) {
-                console.error(`Material Panel: couldn't restore tile width: ${error.message}`);
+        _findMaterialPlayerCard() {
+            const inMenu = this._menu?.box?.get_children?.().find(actor =>
+                actor.has_style_class_name?.('material-player-card'));
+            if (inMenu)
+                return inMenu;
+            return this._grid?.get_children?.().find(actor =>
+                actor.has_style_class_name?.('material-player-card')) ?? null;
+        }
+
+        _applyGridOrder(items) {
+            this._captureGridBaseline();
+            const sectionOrder = this._settings.get_strv('section-order');
+            const sliderOrder = this._settings.get_strv('slider-order');
+            const tileOrder = this._settings.get_strv('tile-order');
+            const effectiveSections = sectionOrder.length
+                ? sectionOrder
+                : ['sliders', 'tiles', 'player', 'system'];
+
+            const ids = new Map([...items].map(([id, actor]) => [actor, id]));
+            const systemActors = this._gridBaseline.filter(actor =>
+                actor.get_parent() === this._grid &&
+                actor.has_style_class_name('quick-settings-system-item'));
+            const movableBaseline = this._gridBaseline.filter(actor =>
+                actor.get_parent() === this._grid &&
+                !actor.has_style_class_name('quick-settings-system-item') &&
+                !actor.has_style_class_name('material-player-card'));
+            const sortCategory = (actors, order) => {
+                if (!order.length)
+                    return actors;
+                const ranks = new Map(order.map((id, index) => [id, index]));
+                return [...actors].sort((a, b) =>
+                    (ranks.get(ids.get(a)) ?? Number.MAX_SAFE_INTEGER) -
+                    (ranks.get(ids.get(b)) ?? Number.MAX_SAFE_INTEGER));
+            };
+            const sliders = sortCategory(
+                movableBaseline.filter(actor => actor.has_style_class_name('quick-slider')),
+                sliderOrder
+            );
+            const tiles = sortCategory(
+                movableBaseline.filter(actor => !actor.has_style_class_name('quick-slider')),
+                tileOrder
+            );
+            const playerActor = this._findMaterialPlayerCard();
+            const playerActors = playerActor ? [playerActor] : [];
+
+            const groups = { system: systemActors, sliders, tiles, player: playerActors };
+            const sequence = [];
+            for (const sec of effectiveSections) {
+                if (groups[sec])
+                    sequence.push(...groups[sec]);
+            }
+            this._replaceGridSequence(sequence);
+        }
+
+        _captureSystemBaseline(items) {
+            const box = this._systemBox;
+            if (!box)
+                return;
+            this._systemBaseline ??= [];
+            for (const actor of [...box.get_children(), ...items.values()]) {
+                if (!this._systemBaseline.includes(actor))
+                    this._systemBaseline.push(actor);
             }
         }
-        this._grid.queue_relayout();
-    }
 
-    _findMaterialPlayerCard() {
-        const inMenu = this._menu?.box?.get_children?.().find(actor =>
-            actor.has_style_class_name?.('material-player-card'));
-        if (inMenu)
-            return inMenu;
-        return this._grid?.get_children?.().find(actor =>
-            actor.has_style_class_name?.('material-player-card')) ?? null;
-    }
+        _applySystemOrder(items) {
+            this._captureSystemBaseline(items);
+            if (!this._systemItem || !this._systemBox)
+                return;
 
-    _applyGridOrder(items) {
-        this._captureGridBaseline();
-        const sectionOrder = this._settings.get_strv('section-order');
-        const sliderOrder = this._settings.get_strv('slider-order');
-        const tileOrder = this._settings.get_strv('tile-order');
-        const effectiveSections = sectionOrder.length
-            ? sectionOrder
-            : ['system', 'sliders', 'tiles', 'player'];
+            const powerActor = items.get('power-menu');
+            for (const actor of items.values()) {
+                if (actor === powerActor)
+                    actor.add_style_class_name?.('material-panel-power-btn');
+                else
+                    actor.remove_style_class_name?.('material-panel-power-btn');
+            }
 
-        const ids = new Map([...items].map(([id, actor]) => [actor, id]));
-        const systemActors = this._gridBaseline.filter(actor =>
-            actor.get_parent() === this._grid &&
-            actor.has_style_class_name('quick-settings-system-item'));
-        const movableBaseline = this._gridBaseline.filter(actor =>
-            actor.get_parent() === this._grid &&
-            !actor.has_style_class_name('quick-settings-system-item') &&
-            !actor.has_style_class_name('material-player-card'));
-        const sortCategory = (actors, order) => {
-            if (!order.length)
-                return actors;
+            const savedOrder = this._settings.get_strv('system-order');
+            const order = savedOrder.length ? savedOrder : DEFAULT_SYSTEM_ORDER;
             const ranks = new Map(order.map((id, index) => [id, index]));
-            return [...actors].sort((a, b) =>
+            const ids = new Map([...items].map(([id, actor]) => [actor, id]));
+            const originalButtons = this._systemBaseline.filter(actor => ids.has(actor));
+            const sorted = [...originalButtons].sort((a, b) =>
                 (ranks.get(ids.get(a)) ?? Number.MAX_SAFE_INTEGER) -
                 (ranks.get(ids.get(b)) ?? Number.MAX_SAFE_INTEGER));
-        };
-        const sliders = sortCategory(
-            movableBaseline.filter(actor => actor.has_style_class_name('quick-slider')),
-            sliderOrder
-        );
-        const tiles = sortCategory(
-            movableBaseline.filter(actor => !actor.has_style_class_name('quick-slider')),
-            tileOrder
-        );
-        const playerActor = this._findMaterialPlayerCard();
-        const playerActors = playerActor ? [playerActor] : [];
 
-        const groups = {system: systemActors, sliders, tiles, player: playerActors};
-        const sequence = [];
-        for (const sec of effectiveSections) {
-            if (groups[sec])
-                sequence.push(...groups[sec]);
+            const batteryActor = items.get('battery');
+            const rightButtons = sorted.filter(actor => actor !== batteryActor);
+            if (!this._rightPushSpacer)
+                this._rightPushSpacer = new St.Widget({ x_expand: true });
+
+            const fullOrder = [];
+            if (batteryActor)
+                fullOrder.push(batteryActor);
+            fullOrder.push(this._rightPushSpacer);
+            fullOrder.push(...rightButtons);
+
+            const box = this._systemBox;
+            const current = box.get_children();
+            if (current.length === fullOrder.length &&
+                current.every((actor, index) => actor === fullOrder[index]))
+                return;
+            for (const actor of box.get_children())
+                box.remove_child(actor);
+            for (const actor of fullOrder)
+                if (actor.get_parent() !== box)
+                    box.add_child(actor);
         }
-        this._replaceGridSequence(sequence);
-    }
-
-    _captureSystemBaseline(items) {
-        const box = this._systemBox;
-        if (!box)
-            return;
-        this._systemBaseline ??= [];
-        for (const actor of [...box.get_children(), ...items.values()]) {
-            if (!this._systemBaseline.includes(actor))
-                this._systemBaseline.push(actor);
-        }
-    }
-
-    _applySystemOrder(items) {
-        this._captureSystemBaseline(items);
-        if (!this._systemItem || !this._systemBox)
-            return;
-
-        const powerActor = items.get('power-menu');
-        for (const actor of items.values()) {
-            if (actor === powerActor)
-                actor.add_style_class_name?.('material-panel-power-btn');
-            else
-                actor.remove_style_class_name?.('material-panel-power-btn');
-        }
-
-        const savedOrder = this._settings.get_strv('system-order');
-        const order = savedOrder.length ? savedOrder : DEFAULT_SYSTEM_ORDER;
-        const ranks = new Map(order.map((id, index) => [id, index]));
-        const ids = new Map([...items].map(([id, actor]) => [actor, id]));
-        const originalButtons = this._systemBaseline.filter(actor => ids.has(actor));
-        const sorted = [...originalButtons].sort((a, b) =>
-            (ranks.get(ids.get(a)) ?? Number.MAX_SAFE_INTEGER) -
-            (ranks.get(ids.get(b)) ?? Number.MAX_SAFE_INTEGER));
-
-        const batteryActor = items.get('battery');
-        const rightButtons = sorted.filter(actor => actor !== batteryActor);
-        if (!this._rightPushSpacer)
-            this._rightPushSpacer = new St.Widget({x_expand: true});
-
-        const fullOrder = [];
-        if (batteryActor)
-            fullOrder.push(batteryActor);
-        fullOrder.push(this._rightPushSpacer);
-        fullOrder.push(...rightButtons);
-
-        const box = this._systemBox;
-        const current = box.get_children();
-        if (current.length === fullOrder.length &&
-            current.every((actor, index) => actor === fullOrder[index]))
-            return;
-        for (const actor of box.get_children())
-            box.remove_child(actor);
-        for (const actor of fullOrder)
-            if (actor.get_parent() !== box)
-                box.add_child(actor);
-    }
 
     _restoreGridOrder() {
-        const playerActor = this._findMaterialPlayerCard();
-        if (playerActor && playerActor.get_parent() === this._grid && this._menu?.box) {
-            this._grid.remove_child(playerActor);
-            this._menu.box.add_child(playerActor);
+        try {
+            const playerActor = this._findMaterialPlayerCard();
+            if (playerActor && playerActor.get_parent() === this._grid && this._menu?.box) {
+                this._grid.remove_child(playerActor);
+                this._menu.box.add_child(playerActor);
+            }
+        } catch (_error) {
+            // Player widget may already be destroyed during session mode change.
         }
         if (!this._grid || !this._gridBaseline)
             return;
-        this._replaceGridSequence(this._gridBaseline.filter(actor => actor.get_parent() === this._grid));
+        this._replaceGridSequence(this._gridBaseline.filter(actor => {
+            try {
+                return actor.get_parent() === this._grid;
+            } catch (_error) {
+                return false;
+            }
+        }));
     }
 
-    _restoreSystemOrder() {
-        if (!this._systemItem || !this._systemBaseline)
-            return;
-        const box = this._systemBox;
-        for (const actor of box.get_children())
-            box.remove_child(actor);
-        for (const actor of this._systemBaseline) {
-            actor.remove_style_class_name?.('material-panel-power-btn');
-            if (actor.get_parent() !== box)
-                box.add_child(actor);
+        _restoreSystemOrder() {
+            if (!this._systemItem || !this._systemBaseline)
+                return;
+            const box = this._systemBox;
+            for (const actor of box.get_children())
+                box.remove_child(actor);
+            for (const actor of this._systemBaseline) {
+                actor.remove_style_class_name?.('material-panel-power-btn');
+                if (actor.get_parent() !== box)
+                    box.add_child(actor);
+            }
+            if (this._rightPushSpacer) {
+                this._rightPushSpacer.destroy();
+                this._rightPushSpacer = null;
+            }
         }
-        if (this._rightPushSpacer) {
-            this._rightPushSpacer.destroy();
-            this._rightPushSpacer = null;
-        }
-    }
 
-    _clearActorState() {
-        for (const [actor, state] of this._actorStates ?? []) {
-            if (state.showSignal) {
-                try {
-                    actor.disconnect(state.showSignal);
-                } catch (_error) {
-                    // The actor may have been destroyed by another extension.
+        _clearActorState() {
+            for (const [actor, state] of this._actorStates ?? []) {
+                if (state.showSignal) {
+                    try {
+                        actor.disconnect(state.showSignal);
+                    } catch (_error) {
+                        // The actor may have been destroyed by another extension.
+                    }
                 }
+                actor.remove_style_class_name?.('mp-hidden-control');
+                if (state.parent && actor.get_parent() !== state.parent) {
+                    actor.get_parent()?.remove_child(actor);
+                    state.parent.add_child(actor);
+                }
+                actor.reactive = state.reactive;
+                actor.can_focus = state.canFocus;
+                if (state.hiddenByExtension && state.visible)
+                    actor.show();
             }
-            actor.remove_style_class_name?.('mp-hidden-control');
-            if (state.parent && actor.get_parent() !== state.parent) {
-                actor.get_parent()?.remove_child(actor);
-                state.parent.add_child(actor);
-            }
-            actor.reactive = state.reactive;
-            actor.can_focus = state.canFocus;
-            if (state.hiddenByExtension && state.visible)
-                actor.show();
-        }
-        this._actorStates?.clear();
-        this._gridBaseline = null;
-        this._gridSpans = null;
-        this._systemBaseline = null;
-    }
-
-    _syncFont() {
-        if (!this._settings)
-            return;
-
-        const enabled = this._settings.get_boolean('use-google-sans');
-        this._syncFontStyle(enabled);
-        let changed = false;
-        try {
-            if (enabled && !this._fontFile.query_exists(null)) {
-                if (!this._fontDirectory.query_exists(null))
-                    this._fontDirectory.make_directory_with_parents(null);
-                let bundledFont = this.dir.get_child('fonts')
-                    .get_child('GoogleSansFlex-VF.ttf');
-                if (!bundledFont.query_exists(null))
-                    bundledFont = this.dir.get_child('GoogleSansFlex-VF.ttf');
-                bundledFont.copy(this._fontFile, Gio.FileCopyFlags.NONE, null, null);
-                changed = true;
-            } else if (!enabled && this._fontFile.query_exists(null)) {
-                this._fontFile.delete(null);
-                changed = true;
-            }
-        } catch (error) {
-            logError(error, 'Material Panel: could not update Google Sans Flex');
+            this._actorStates?.clear();
+            this._gridBaseline = null;
+            this._gridSpans = null;
+            this._systemBaseline = null;
         }
 
-        if (changed || enabled)
-            this._refreshFontMap();
-    }
+        _syncFont() {
+            if (!this._settings)
+                return;
 
-    _removeGoogleFont() {
-        try {
-            if (this._fontFile?.query_exists(null)) {
-                this._fontFile.delete(null);
+            const enabled = this._settings.get_boolean('use-google-sans');
+            this._syncFontStyle(enabled);
+            let changed = false;
+            try {
+                if (enabled && !this._fontFile.query_exists(null)) {
+                    if (!this._fontDirectory.query_exists(null))
+                        this._fontDirectory.make_directory_with_parents(null);
+                    let bundledFont = this.dir.get_child('fonts')
+                        .get_child('GoogleSansFlex-VF.ttf');
+                    if (!bundledFont.query_exists(null))
+                        bundledFont = this.dir.get_child('GoogleSansFlex-VF.ttf');
+                    bundledFont.copy(this._fontFile, Gio.FileCopyFlags.NONE, null, null);
+                    changed = true;
+                } else if (!enabled && this._fontFile.query_exists(null)) {
+                    this._fontFile.delete(null);
+                    changed = true;
+                }
+            } catch (error) {
+                logError(error, 'Material Panel: could not update Google Sans Flex');
+            }
+
+            if (changed || enabled)
                 this._refreshFontMap();
-            }
-        } catch (error) {
-            logError(error, 'Material Panel: could not remove Google Sans Flex');
         }
-    }
 
-    _refreshFontMap() {
-        const generation = ++this._fontRefreshGeneration;
-        try {
-            const process = Gio.Subprocess.new(
-                ['fc-cache', '-f', this._fontDirectory.get_path()],
-                Gio.SubprocessFlags.NONE
-            );
-            process.wait_async(null, (proc, result) => {
-                try {
-                    proc.wait_finish(result);
-                } catch (error) {
-                    logError(error, 'Material Panel: font cache refresh failed');
+        _removeGoogleFont() {
+            try {
+                if (this._fontFile?.query_exists(null)) {
+                    this._fontFile.delete(null);
+                    this._refreshFontMap();
                 }
-                if (generation !== this._fontRefreshGeneration)
-                    return;
+            } catch (error) {
+                logError(error, 'Material Panel: could not remove Google Sans Flex');
+            }
+        }
+
+        _refreshFontMap() {
+            const generation = ++this._fontRefreshGeneration;
+            try {
+                const process = Gio.Subprocess.new(
+                    ['fc-cache', '-f', this._fontDirectory.get_path()],
+                    Gio.SubprocessFlags.NONE
+                );
+                process.wait_async(null, (proc, result) => {
+                    try {
+                        proc.wait_finish(result);
+                    } catch (error) {
+                        logError(error, 'Material Panel: font cache refresh failed');
+                    }
+                    if (generation !== this._fontRefreshGeneration)
+                        return;
+                    PangoFc.FontMap.prototype.config_changed.call(
+                        PangoCairo.FontMap.get_default()
+                    );
+                    this._syncFontStyle(this._settings?.get_boolean('use-google-sans') ?? false);
+                    this._menu?.box.queue_relayout();
+                });
+            } catch (error) {
+                logError(error, 'Material Panel: could not refresh the font map');
                 PangoFc.FontMap.prototype.config_changed.call(
                     PangoCairo.FontMap.get_default()
                 );
-                this._syncFontStyle(this._settings?.get_boolean('use-google-sans') ?? false);
-                this._menu?.box.queue_relayout();
-            });
-        } catch (error) {
-            logError(error, 'Material Panel: could not refresh the font map');
-            PangoFc.FontMap.prototype.config_changed.call(
-                PangoCairo.FontMap.get_default()
-            );
+            }
         }
     }
-}
