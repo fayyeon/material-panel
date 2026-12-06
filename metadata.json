@@ -1,0 +1,8 @@
+{
+  "uuid": "material-panel@fayyeon.github.io",
+  "name": "Material Panel",
+  "description": "Restyles GNOME Quick Settings with a pastel Material You look and configurable controls.",
+  "shell-version": ["45", "46", "47", "48", "49", "50", "51"],
+  "settings-schema": "org.gnome.shell.extensions.material-panel",
+  "url": "https://github.com/fayyeon/material-panel"
+}

@@ -1,0 +1,277 @@
+/* Material You inspired colors derive from GNOME's active accent color. */
+.popup-menu-content.quick-settings {
+  background-color: #000000;
+  border-color: #000000;
+}
+
+.quick-settings-grid {
+  spacing-rows: 10px;
+  spacing-columns: 10px;
+}
+
+.quick-settings .quick-toggle,
+.quick-settings .quick-toggle-has-menu {
+  min-width: 12em;
+  max-width: 12em;
+  min-height: 3.8em;
+  border-radius: 22px;
+  transition-duration: 160ms;
+}
+
+.quick-settings .quick-toggle {
+  color: #f3f1fa;
+  background-color: #303139;
+}
+
+.quick-settings .quick-toggle:hover,
+.quick-settings .quick-toggle-has-menu:hover {
+  background-color: #3a3b44;
+}
+
+.quick-settings .quick-toggle:active,
+.quick-settings .quick-toggle-has-menu:active {
+  background-color: #444550;
+}
+
+.quick-settings .quick-toggle:checked,
+.quick-settings .quick-toggle-has-menu:checked {
+  color: #20202a;
+  background-color: st-mix(-st-accent-color, #ffffff, 24%);
+}
+
+.quick-settings .quick-toggle-has-menu {
+  color: #f3f1fa;
+  background-color: #303139;
+}
+
+.quick-settings .quick-toggle-has-menu .quick-toggle,
+.quick-settings .quick-toggle-has-menu .quick-toggle:checked,
+.quick-settings .quick-toggle-has-menu .quick-toggle-menu-button,
+.quick-settings .quick-toggle-has-menu .quick-toggle-menu-button:checked {
+  color: inherit;
+  background-color: transparent !important;
+  box-shadow: none;
+}
+
+.quick-settings .quick-toggle-has-menu .quick-toggle {
+  min-width: auto;
+  max-width: none;
+  padding-right: 2px;
+}
+
+.quick-settings .quick-toggle-has-menu .quick-toggle:rtl {
+  padding-right: 12px;
+  padding-left: 2px;
+}
+
+.quick-settings .quick-toggle-has-menu .quick-toggle:ltr,
+.quick-settings .quick-toggle-has-menu .quick-toggle:rtl,
+.quick-settings .quick-toggle-has-menu .quick-toggle-menu-button:ltr,
+.quick-settings .quick-toggle-has-menu .quick-toggle-menu-button:rtl {
+  border-radius: 0;
+}
+
+.quick-settings .quick-toggle-has-menu .quick-toggle-separator {
+  width: 0;
+  min-width: 0;
+  background-color: transparent;
+}
+
+.quick-settings .quick-toggle-has-menu .quick-toggle-menu-button {
+  min-width: 28px;
+  padding: 0 10px 0 4px;
+  border-radius: 0 22px 22px 0;
+}
+
+.quick-settings .quick-toggle-has-menu .quick-toggle-menu-button:rtl {
+  padding: 0 4px 0 10px;
+  border-radius: 22px 0 0 22px;
+}
+
+.quick-settings .quick-toggle-has-menu:checked .quick-toggle-menu-button:hover,
+.quick-settings .quick-toggle-has-menu:checked .quick-toggle:hover {
+  background-color: rgba(255, 255, 255, 0.22) !important;
+}
+
+.quick-settings .quick-toggle .quick-toggle-title {
+  font-weight: 600;
+}
+
+.quick-settings .quick-toggle .quick-toggle-subtitle {
+  opacity: 0.76;
+}
+
+/* Material You thick pill sliders (only active when material-panel-aosp-sliders is set). */
+.quick-settings-grid.material-panel-aosp-sliders .quick-slider > StBoxLayout {
+  spacing: 0;
+}
+
+.quick-settings-grid.material-panel-aosp-sliders .quick-slider .slider-bin {
+  padding: 0;
+  border-radius: 999px;
+  background-color: transparent;
+  box-shadow: none;
+}
+
+.quick-settings-grid.material-panel-aosp-sliders .quick-slider .slider-bin:focus,
+.quick-settings-grid.material-panel-aosp-sliders .quick-slider .slider-bin:focus:hover {
+  background-color: transparent;
+  box-shadow: none !important;
+}
+
+.quick-settings-grid.material-panel-aosp-sliders .quick-slider .slider {
+  color: st-mix(-st-accent-color, #ffffff, 24%);
+  -barlevel-height: 38px;
+  -barlevel-background-color: transparent;
+  -barlevel-active-background-color: transparent;
+  -barlevel-overdrive-color: transparent;
+  -barlevel-border-width: 0px;
+  -slider-handle-radius: 0px;
+}
+
+.quick-settings-grid.material-panel-aosp-sliders .quick-slider .icon-button {
+  border-radius: 999px;
+  background-color: st-mix(-st-accent-color, #ffffff, 24%);
+  color: #20202a;
+}
+
+.quick-settings-grid.material-panel-aosp-sliders .quick-slider .icon-button:hover {
+  background-color: st-mix(-st-accent-color, #ffffff, 32%);
+}
+
+/* Top row buttons brought closer together with default GNOME size. */
+.quick-settings .quick-settings-system-item > StBoxLayout {
+  spacing: 6px;
+}
+
+.quick-settings .quick-settings-system-item > StBoxLayout > .icon-button {
+  border-radius: 999px;
+  background-color: #303139;
+}
+
+.quick-settings .quick-settings-system-item > StBoxLayout > .icon-button:hover {
+  background-color: #3a3b44;
+}
+
+.quick-settings .quick-settings-system-item > StBoxLayout > .icon-button.material-panel-power-btn {
+  color: #20202a;
+  background-color: st-mix(-st-accent-color, #ffffff, 24%);
+}
+
+.quick-settings .quick-settings-system-item > StBoxLayout > .icon-button.material-panel-power-btn:hover {
+  background-color: st-mix(-st-accent-color, #ffffff, 30%);
+}
+
+/* Battery capsule matches top-row button height with shorter horizontal length. */
+.quick-settings .quick-settings-system-item .power-item,
+.quick-settings .quick-settings-system-item .power-item.button {
+  min-height: 0;
+  min-width: 0;
+  padding: 6px 8px;
+  border-radius: 999px;
+  background-color: #303139;
+  color: #f3f1fa;
+}
+
+.quick-settings .quick-settings-system-item .power-item > StBoxLayout {
+  spacing: 3px;
+  padding: 0;
+}
+
+.quick-settings .quick-settings-system-item .power-item:hover {
+  background-color: #3a3b44;
+}
+
+/* AOSP circular power menu (Quick Settings & Screen Center modes). */
+.material-panel-power-backdrop {
+  background-color: rgba(0, 0, 0, 0.58);
+}
+
+.material-panel-power-backdrop.panel-overlay {
+  border-radius: 36px;
+}
+
+.material-panel-power-card {
+  background-color: #1c1c22;
+  border-radius: 28px;
+  padding: 24px;
+  box-shadow: 0 12px 36px rgba(0, 0, 0, 0.55);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.material-panel-power-card.inline {
+  margin-top: 8px;
+  padding: 18px;
+}
+
+.material-panel-power-grid {
+  spacing-rows: 16px;
+  spacing-columns: 20px;
+}
+
+.material-panel-power-grid.inline {
+  padding: 8px 4px;
+}
+
+.material-panel-power-action {
+  spacing: 8px;
+}
+
+.material-panel-power-circle {
+  width: 64px;
+  height: 64px;
+  border-radius: 999px;
+  background-color: #303139;
+  color: #f3f1fa;
+  transition-duration: 150ms;
+}
+
+.material-panel-power-circle:hover {
+  background-color: #3e3f49;
+}
+
+.material-panel-power-circle.power-off {
+  background-color: st-mix(-st-accent-color, #ffffff, 24%);
+  color: #20202a;
+}
+
+.material-panel-power-circle.power-off:hover {
+  background-color: st-mix(-st-accent-color, #ffffff, 32%);
+}
+
+.material-panel-power-circle StIcon {
+  icon-size: 24px;
+}
+
+.material-panel-power-label {
+  font-size: 12.5px;
+  font-weight: 500;
+  color: #f3f1fa;
+  text-align: center;
+}
+
+.quick-settings-grid.material-panel-google-sans,
+.quick-settings-grid.material-panel-google-sans StLabel,
+.quick-settings-grid.material-panel-google-sans .quick-toggle-title,
+.quick-settings-grid.material-panel-google-sans .quick-toggle-subtitle,
+.quick-settings-grid.material-panel-google-sans .power-item StLabel,
+.quick-toggle-menu.material-panel-google-sans,
+.quick-toggle-menu.material-panel-google-sans StLabel,
+.quick-toggle-menu.material-panel-google-sans .popup-menu-item,
+.material-panel-power-card.material-panel-google-sans,
+.material-panel-power-card.material-panel-google-sans StLabel {
+  font-family: "Google Sans Flex", "Adwaita Sans", sans-serif;
+}
+
+.quick-settings .mp-hidden-control {
+  opacity: 0;
+  width: 0;
+  height: 0;
+  min-width: 0;
+  min-height: 0;
+  max-width: 0;
+  max-height: 0;
+  margin: 0;
+  padding: 0;
+  border-width: 0;
+}

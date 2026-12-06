@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<schemalist>
+  <schema id="org.gnome.shell.extensions.material-panel" path="/org/gnome/shell/extensions/material-panel/">
+    <key name="section-order" type="as">
+      <default>['system', 'sliders', 'tiles', 'player']</default>
+      <summary>Section order</summary>
+      <description>Order of Header controls, Sliders, Tiles, and Material Player sections.</description>
+    </key>
+    <key name="slider-order" type="as">
+      <default>[]</default>
+      <summary>Slider order</summary>
+      <description>Order of the Quick Settings sliders.</description>
+    </key>
+    <key name="tile-order" type="as">
+      <default>[]</default>
+      <summary>Tile order</summary>
+      <description>Order of Quick Settings tiles.</description>
+    </key>
+    <key name="grid-order" type="as">
+      <default>[]</default>
+      <summary>Quick Settings item order</summary>
+      <description>Order of GNOME Quick Settings tiles and sliders.</description>
+    </key>
+    <key name="system-order" type="as">
+      <default>[]</default>
+      <summary>System control order</summary>
+      <description>Order of the controls in the Quick Settings header.</description>
+    </key>
+    <key name="hidden-items" type="as">
+      <default>[]</default>
+      <summary>Disabled controls</summary>
+      <description>Controls hidden from the Quick Settings menu.</description>
+    </key>
+    <key name="known-grid-items" type="as">
+      <default>[]</default>
+      <summary>Discovered Quick Settings items</summary>
+      <description>Items contributed by GNOME Shell or other extensions.</description>
+    </key>
+    <key name="known-system-items" type="as">
+      <default>[]</default>
+      <summary>Discovered system controls</summary>
+      <description>System controls available in the Quick Settings header.</description>
+    </key>
+    <key name="use-google-sans" type="b">
+      <default>false</default>
+      <summary>Use Google Sans Flex</summary>
+      <description>Use Google Sans Flex for the Quick Settings panel text.</description>
+    </key>
+    <key name="aosp-power-menu" type="s">
+      <default>'quick-settings'</default>
+      <summary>Power menu position</summary>
+      <description>Power menu style: 'quick-settings' or 'screen-center'.</description>
+    </key>
+    <key name="reduce-animation" type="b">
+      <default>false</default>
+      <summary>Reduce animation</summary>
+      <description>Disable Material Panel animations.</description>
+    </key>
+  </schema>
+</schemalist>
