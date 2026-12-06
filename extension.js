@@ -152,10 +152,13 @@ export default class MaterialPanelExtension extends Extension {
             );
             this._menuOpenSignalId = this._menu.connect('open-state-changed', (_menu, open) => {
                 if (open) {
+                    const gridItems = this._gridItemMap();
+                    const systemItems = this._systemItemMap();
+                    this._applyHidden([...gridItems, ...systemItems]);
                     const playerInBox = this._menu?.box?.get_children?.().find(actor =>
                         actor.has_style_class_name?.('material-player-card'));
                     if (playerInBox)
-                        this._applyGridOrder(this._gridItemMap());
+                        this._applyGridOrder(gridItems);
 
                     const animate = !this._settings?.get_boolean('reduce-animation') && this._grid;
                     if (animate) {
@@ -836,9 +839,21 @@ export default class MaterialPanelExtension extends Extension {
                 const hasTitle = Boolean((actor.title || actor._title?.text || '').trim());
                 const hasIcon = Boolean(actorIconName(actor));
                 if (!hasTitle && !hasIcon) {
+                    if (!actor._mpEmptyGuardId) {
+                        actor._mpEmptyGuardId = actor.connect('show', () => {
+                            const t = Boolean((actor.title || actor._title?.text || '').trim());
+                            const ic = Boolean(actorIconName(actor));
+                            if (!t && !ic)
+                                actor.hide();
+                        });
+                    }
                     if (actor.visible)
                         actor.hide();
                     continue;
+                }
+                if (actor._mpEmptyGuardId) {
+                    actor.disconnect(actor._mpEmptyGuardId);
+                    actor._mpEmptyGuardId = 0;
                 }
 
                 let state = this._tileSubtitleStates.get(actor);
@@ -1071,6 +1086,7 @@ export default class MaterialPanelExtension extends Extension {
 
                 if (hidden.has(id)) {
                     state.hiddenByExtension = true;
+                    actor.add_style_class_name?.('mp-hidden-control');
                     if (!state.showSignal) {
                         state.showSignal = actor.connect('show', () => {
                             if (this._settings.get_strv('hidden-items').includes(id)) {
