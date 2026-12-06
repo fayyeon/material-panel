@@ -1,8 +1,16 @@
 <div align="center">
 
 # **Material Panel**
-Theme GNOME Quick Settings with an AOSP Material You style, customizable section and control order, AOSP pill sliders, circular power menu, and optional Google Sans Flex typography.
+Google's Material You-style quick panel settings theme extension for GNOME
 </div>
+
+## Features
+- 🖌️ Material-style buttons, sliders, power menu, and color scheme.
+- Hide and move the buttons and sliders' position (almost) wherever you want!
+- 🗛 Google Sans Flex font support.
+- 🤝 Support integration with [Material Player](https://github.com/fayyeon/material-player).
+
+Note: Turning off this extension would broke the appearance of GNOME's native quick panel settings. To restore how it looks by default, reload the shell by signing out and login back.
 
 ## Install
 
@@ -17,11 +25,11 @@ glib-compile-schemas \
 gnome-extensions enable material-panel@fayyeon.github.io
 ```
 
-Sign out and back in to load the extension. Open GNOME Extensions and select **Material Panel** to configure its power menu position, font, animations, section order, and Quick Settings controls. The extension declares support for GNOME Shell 45–51.
+Reload the shell by signing out and login back to load the extension. Open GNOME Extensions and select **Material Panel** to configure it. Support GNOME Shell 45–51.
 
 ## Files
 
-- `extension.js` themes Quick Settings, draws AOSP pill sliders with progressive icons, manages the circular power menu, and applies section/control ordering.
+- `extension.js` themes Quick Settings, draws pill sliders with progressive icons, manages the customized power menu, and applies section/control ordering.
 - `prefs.js` provides the extension settings page.
 - `schemas/org.gnome.shell.extensions.material-panel.gschema.xml` defines the saved settings.
 - `stylesheet.css` styles the Quick Settings panel, tiles, sliders, header controls, and power menu.
