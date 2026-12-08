@@ -231,6 +231,28 @@
   border: 1px solid rgba(255, 255, 255, 0.08);
 }
 
+.material-panel-power-card.material-panel-bg-material {
+  background-color: st-mix(-st-accent-color, #16161a, 14%);
+  border-color: rgba(255, 255, 255, 0.1);
+}
+
+.material-panel-power-card.material-panel-bg-material .material-panel-power-circle {
+  background-color: st-mix(-st-accent-color, #2b2b32, 18%);
+}
+
+.material-panel-power-card.material-panel-bg-material .material-panel-power-circle:hover {
+  background-color: st-mix(-st-accent-color, #36363e, 22%);
+}
+
+.material-panel-power-card.material-panel-bg-material .material-panel-power-circle.power-off {
+  background-color: st-mix(-st-accent-color, #ffffff, 24%);
+  color: #20202a;
+}
+
+.material-panel-power-card.material-panel-bg-material .material-panel-power-circle.power-off:hover {
+  background-color: st-mix(-st-accent-color, #ffffff, 32%);
+}
+
 .material-panel-power-card.inline {
   margin-top: 8px;
   padding: 18px;

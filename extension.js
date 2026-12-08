@@ -689,6 +689,8 @@ export default class MaterialPanelExtension extends Extension {
         });
         if (this._settings?.get_boolean('use-google-sans'))
             card.add_style_class_name('material-panel-google-sans');
+        if (this._settings?.get_string('background-style') === 'material')
+            card.add_style_class_name('material-panel-bg-material');
 
         const grid = this._createAospPowerGrid(false, () => {
             this._closePowerModal();

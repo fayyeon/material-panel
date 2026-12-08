@@ -208,13 +208,10 @@ export default class MaterialPanelPreferences extends ExtensionPreferences {
 
         this._sliderGroup = new Adw.PreferencesGroup({ title: 'Sliders' });
         page.add(this._sliderGroup);
-
-        const sliderThicknessGroup = new Adw.PreferencesGroup();
-        page.add(sliderThicknessGroup);
         const thickSliderSwitch = new Adw.SwitchRow({
             title: 'Make slider thicker',
         });
-        sliderThicknessGroup.add(thickSliderSwitch);
+        this._sliderGroup.add(thickSliderSwitch);
         this._settings.bind(
             'make-slider-thicker', thickSliderSwitch, 'active', Gio.SettingsBindFlags.DEFAULT
         );
