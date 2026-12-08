@@ -10,7 +10,7 @@ Google's Material You-style quick panel settings theme extension for GNOME
 - 🗛 Google Sans Flex font support.
 - 🤝 Support integration with [Material Player](https://github.com/fayyeon/material-player).
 
-Note: Turning off this extension would broke the appearance of GNOME's native quick panel settings. To restore how it looks by default, reload the shell by signing out and login back.
+Note: Turning off this extension would broke the appearance of GNOME's native quick panel settings temporarily. To restore how it looks by default, reload the shell by signing out and login back.
 
 ## Install
 
