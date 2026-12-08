@@ -114,6 +114,8 @@ export default class MaterialPanelExtension extends Extension {
             this._settings.connect('changed::system-order', () => this._scheduleSync()),
             this._settings.connect('changed::hidden-items', () => this._scheduleSync()),
             this._settings.connect('changed::use-google-sans', () => this._syncFont()),
+            this._settings.connect('changed::background-style', () => this._syncBackgroundStyle()),
+            this._settings.connect('changed::make-slider-thicker', () => this._syncSliderMode()),
             this._settings.connect('changed::aosp-power-menu', () => this._syncPowerMenu()),
         ];
 
@@ -255,6 +257,8 @@ export default class MaterialPanelExtension extends Extension {
 
         this._grid?.remove_style_class_name('material-panel-google-sans');
         this._grid?.remove_style_class_name('material-panel-aosp-sliders');
+        this._grid?.remove_style_class_name('material-panel-thin-sliders');
+        this._menu?.box?.remove_style_class_name('material-panel-bg-material');
         for (const actor of this._gridActors())
             actor.menu?.box?.remove_style_class_name('material-panel-google-sans');
         this._menu = null;
@@ -413,7 +417,17 @@ export default class MaterialPanelExtension extends Extension {
         this._syncBatteryPill(systemItems);
         this._syncPowerMenu(systemItems);
         this._syncSystemButtonAnimations(systemItems);
+        this._syncBackgroundStyle();
         this._syncFontStyle(this._settings.get_boolean('use-google-sans'));
+    }
+
+    _syncBackgroundStyle() {
+        if (!this._menu?.box || !this._settings)
+            return;
+        if (this._settings.get_string('background-style') === 'material')
+            this._menu.box.add_style_class_name('material-panel-bg-material');
+        else
+            this._menu.box.remove_style_class_name('material-panel-bg-material');
     }
 
     _applyFontToLabels(actor, enabled) {
@@ -913,7 +927,13 @@ export default class MaterialPanelExtension extends Extension {
             if (!this._settings)
                 return;
             this._grid?.add_style_class_name('material-panel-aosp-sliders');
+            if (this._settings.get_boolean('make-slider-thicker'))
+                this._grid?.remove_style_class_name('material-panel-thin-sliders');
+            else
+                this._grid?.add_style_class_name('material-panel-thin-sliders');
             this._installSliderDecorations(items);
+            for (const state of this._sliderStates.values())
+                state.slider?.queue_repaint();
         }
 
         _installSliderDecorations(items) {
@@ -1019,7 +1039,8 @@ export default class MaterialPanelExtension extends Extension {
             const isOverdrive = maxVal > 1.0 && rawVal > 1.001;
 
             const rtl = slider.get_text_direction() === Clutter.TextDirection.RTL;
-            const pillH = Math.min(38, height);
+            const thick = this._settings?.get_boolean('make-slider-thicker') ?? true;
+            const pillH = Math.min(thick ? 38 : 28, height);
             const pillY = (height - pillH) / 2;
             const fillW = Math.max(pillH, width * fraction);
             const fillX = rtl ? width - fillW : 0;
@@ -1044,7 +1065,9 @@ export default class MaterialPanelExtension extends Extension {
             this._drawRoundedPill(cr, fillX, pillY, fillW, pillH);
             cr.fill();
 
-            const iconCx = rtl ? fillX + 19 : fillX + fillW - 19;
+            const iconCx = thick
+                ? (rtl ? fillX + 19 : fillX + fillW - 19)
+                : (rtl ? fillX + fillW - 15 : fillX + 15);
             this._drawSliderIcon(cr, iconCx, height / 2, id, fraction);
 
             cr.$dispose();

@@ -46,6 +46,16 @@
       <summary>Use Google Sans Flex</summary>
       <description>Use Google Sans Flex for the Quick Settings panel text.</description>
     </key>
+    <key name="background-style" type="s">
+      <default>'black'</default>
+      <summary>Background style</summary>
+      <description>Quick Settings background style: 'material' or 'black'.</description>
+    </key>
+    <key name="make-slider-thicker" type="b">
+      <default>true</default>
+      <summary>Make slider thicker</summary>
+      <description>Use thicker AOSP pill slider instead of thinner ChromeOS-style slider.</description>
+    </key>
     <key name="aosp-power-menu" type="s">
       <default>'quick-settings'</default>
       <summary>Power menu position</summary>

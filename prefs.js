@@ -50,6 +50,7 @@ const SECTION_ITEMS = [
 
 const PLAYER_SECTION_ITEM = ['player', 'Material Player', 'multimedia-player-symbolic'];
 const MATERIAL_PLAYER_UUID = 'material-player@fayyeon.github.io';
+const BACKGROUND_MODES = ['material', 'black'];
 const POWER_MENU_MODES = ['quick-settings', 'screen-center'];
 const SLIDER_IDS = new Set(SLIDER_ITEMS.map(([id]) => id));
 
@@ -125,6 +126,29 @@ export default class MaterialPanelPreferences extends ExtensionPreferences {
         const fontGroup = new Adw.PreferencesGroup({ title: 'Appearance' });
         page.add(fontGroup);
 
+        const bgModel = new Gtk.StringList();
+        bgModel.append('Material');
+        bgModel.append('Black');
+
+        const bgRow = new Adw.ComboRow({
+            title: 'Background',
+            model: bgModel,
+        });
+        fontGroup.add(bgRow);
+
+        const syncBg = () => {
+            const mode = this._settings.get_string('background-style');
+            const idx = BACKGROUND_MODES.indexOf(mode);
+            bgRow.selected = idx >= 0 ? idx : 1;
+        };
+        syncBg();
+        bgRow.connect('notify::selected', () => {
+            const mode = BACKGROUND_MODES[bgRow.selected] ?? 'black';
+            if (this._settings.get_string('background-style') !== mode)
+                this._settings.set_string('background-style', mode);
+        });
+        this._settings.connect('changed::background-style', syncBg);
+
         const powerMenuModel = new Gtk.StringList();
         powerMenuModel.append('On quick settings');
         powerMenuModel.append('Middle of the screen');
@@ -184,6 +208,16 @@ export default class MaterialPanelPreferences extends ExtensionPreferences {
 
         this._sliderGroup = new Adw.PreferencesGroup({ title: 'Sliders' });
         page.add(this._sliderGroup);
+
+        const sliderThicknessGroup = new Adw.PreferencesGroup();
+        page.add(sliderThicknessGroup);
+        const thickSliderSwitch = new Adw.SwitchRow({
+            title: 'Make slider thicker',
+        });
+        sliderThicknessGroup.add(thickSliderSwitch);
+        this._settings.bind(
+            'make-slider-thicker', thickSliderSwitch, 'active', Gio.SettingsBindFlags.DEFAULT
+        );
 
         this._tileGroup = new Adw.PreferencesGroup({ title: 'Tiles' });
         page.add(this._tileGroup);

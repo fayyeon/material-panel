@@ -4,6 +4,11 @@
   border-color: #000000;
 }
 
+.popup-menu-content.quick-settings.material-panel-bg-material {
+  background-color: st-mix(-st-accent-color, #16161a, 14%);
+  border-color: st-mix(-st-accent-color, #16161a, 14%);
+}
+
 .quick-settings-grid {
   spacing-rows: 10px;
   spacing-columns: 10px;
@@ -14,7 +19,7 @@
   min-width: 12em;
   max-width: 12em;
   min-height: 3.8em;
-  border-radius: 22px;
+  border-radius: 18px;
   transition-duration: 160ms;
 }
 
@@ -66,11 +71,11 @@
 }
 
 .quick-settings .quick-toggle-has-menu .quick-toggle:ltr {
-  border-radius: 22px 0 0 22px;
+  border-radius: 18px 0 0 18px;
 }
 
 .quick-settings .quick-toggle-has-menu .quick-toggle:rtl {
-  border-radius: 0 22px 22px 0;
+  border-radius: 0 18px 18px 0;
 }
 
 .quick-settings .quick-toggle-has-menu .quick-toggle-separator {
@@ -82,12 +87,12 @@
 .quick-settings .quick-toggle-has-menu .quick-toggle-menu-button {
   min-width: 28px;
   padding: 0 10px 0 4px;
-  border-radius: 0 22px 22px 0;
+  border-radius: 0 18px 18px 0;
 }
 
 .quick-settings .quick-toggle-has-menu .quick-toggle-menu-button:rtl {
   padding: 0 4px 0 10px;
-  border-radius: 22px 0 0 22px;
+  border-radius: 18px 0 0 18px;
 }
 
 .quick-settings .quick-toggle-has-menu:checked .quick-toggle-menu-button:hover,
@@ -129,6 +134,10 @@
   -barlevel-overdrive-color: transparent;
   -barlevel-border-width: 0px;
   -slider-handle-radius: 0px;
+}
+
+.quick-settings-grid.material-panel-aosp-sliders.material-panel-thin-sliders .quick-slider .slider {
+  -barlevel-height: 28px;
 }
 
 .quick-settings-grid.material-panel-aosp-sliders .quick-slider .icon-button {
@@ -178,6 +187,27 @@
 .quick-settings .quick-settings-system-item .power-item > StBoxLayout {
   spacing: 3px;
   padding: 0;
+}
+
+/* Material background style tints surface containers with GNOME's active accent color. */
+.popup-menu-content.quick-settings.material-panel-bg-material .quick-toggle,
+.popup-menu-content.quick-settings.material-panel-bg-material .quick-toggle-has-menu,
+.popup-menu-content.quick-settings.material-panel-bg-material .quick-settings-system-item > StBoxLayout > .icon-button,
+.popup-menu-content.quick-settings.material-panel-bg-material .quick-settings-system-item .power-item {
+  background-color: st-mix(-st-accent-color, #2b2b32, 18%);
+}
+
+.popup-menu-content.quick-settings.material-panel-bg-material .quick-toggle:hover,
+.popup-menu-content.quick-settings.material-panel-bg-material .quick-toggle-has-menu:hover,
+.popup-menu-content.quick-settings.material-panel-bg-material .quick-settings-system-item > StBoxLayout > .icon-button:hover,
+.popup-menu-content.quick-settings.material-panel-bg-material .quick-settings-system-item .power-item:hover {
+  background-color: st-mix(-st-accent-color, #36363e, 22%);
+}
+
+.popup-menu-content.quick-settings.material-panel-bg-material .quick-toggle:checked,
+.popup-menu-content.quick-settings.material-panel-bg-material .quick-toggle-has-menu:checked,
+.popup-menu-content.quick-settings.material-panel-bg-material .quick-settings-system-item > StBoxLayout > .icon-button.material-panel-power-btn {
+  background-color: st-mix(-st-accent-color, #ffffff, 24%);
 }
 
 .quick-settings .quick-settings-system-item .power-item:hover {
