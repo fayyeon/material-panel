@@ -42,6 +42,7 @@
 .quick-settings .quick-toggle-has-menu {
   color: #f3f1fa;
   background-color: #303139;
+  box-shadow: none !important;
 }
 
 .quick-settings .quick-toggle-has-menu .quick-toggle,
@@ -50,7 +51,7 @@
 .quick-settings .quick-toggle-has-menu .quick-toggle-menu-button:checked {
   color: inherit;
   background-color: transparent !important;
-  box-shadow: none;
+  box-shadow: none !important;
 }
 
 .quick-settings .quick-toggle-has-menu .quick-toggle {
@@ -64,11 +65,12 @@
   padding-left: 2px;
 }
 
-.quick-settings .quick-toggle-has-menu .quick-toggle:ltr,
-.quick-settings .quick-toggle-has-menu .quick-toggle:rtl,
-.quick-settings .quick-toggle-has-menu .quick-toggle-menu-button:ltr,
-.quick-settings .quick-toggle-has-menu .quick-toggle-menu-button:rtl {
-  border-radius: 0;
+.quick-settings .quick-toggle-has-menu .quick-toggle:ltr {
+  border-radius: 22px 0 0 22px;
+}
+
+.quick-settings .quick-toggle-has-menu .quick-toggle:rtl {
+  border-radius: 0 22px 22px 0;
 }
 
 .quick-settings .quick-toggle-has-menu .quick-toggle-separator {

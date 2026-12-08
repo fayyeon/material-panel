@@ -141,6 +141,8 @@ export default class MaterialPanelExtension extends Extension {
             this._grid = this._menu._grid;
             this._gridSignalIds.push(
                 this._grid.connect('child-added', (_grid, child) => {
+                    if (this._reorderingGrid)
+                        return;
                     const id = this._idForGridActor(child);
                     if (id && this._settings?.get_strv('hidden-items').includes(id)) {
                         child.opacity = 0;
@@ -148,17 +150,17 @@ export default class MaterialPanelExtension extends Extension {
                     }
                     this._scheduleSync();
                 }),
-                this._grid.connect('child-removed', () => this._scheduleSync())
+                this._grid.connect('child-removed', () => {
+                    if (!this._reorderingGrid)
+                        this._scheduleSync();
+                })
             );
             this._menuOpenSignalId = this._menu.connect('open-state-changed', (_menu, open) => {
                 if (open) {
-                    const gridItems = this._gridItemMap();
-                    const systemItems = this._systemItemMap();
-                    this._applyHidden([...gridItems, ...systemItems]);
                     const playerInBox = this._menu?.box?.get_children?.().find(actor =>
                         actor.has_style_class_name?.('material-player-card'));
                     if (playerInBox)
-                        this._applyGridOrder(gridItems);
+                        this._applyGridOrder(this._gridItemMap());
 
                     const animate = !this._settings?.get_boolean('reduce-animation') && this._grid;
                     if (animate) {
@@ -184,8 +186,8 @@ export default class MaterialPanelExtension extends Extension {
                 }
             });
             this._menuBoxChildAddedId = this._menu.box.connect('child-added', (_box, child) => {
-                if (child.has_style_class_name?.('material-player-card'))
-                    this._applyGridOrder(this._gridItemMap());
+                if (!this._reorderingGrid && child.has_style_class_name?.('material-player-card'))
+                    this._scheduleSync();
             });
             this._gridWidthSignalId = this._grid.connect('notify::width', () => {
                 for (const state of this._sliderStates.values())
@@ -1175,22 +1177,27 @@ export default class MaterialPanelExtension extends Extension {
                     actor.has_style_class_name('quick-slider') ||
                     actor.has_style_class_name('material-player-card') ? 2 : 1),
             ]));
-            for (const actor of ordered) {
-                if (actor.get_parent())
-                    actor.get_parent().remove_child(actor);
-            }
-
-            const placeholder = this._grid.get_children().find(actor =>
-                !actor.get_style_class_name?.());
-            let index = placeholder ? this._grid.get_children().indexOf(placeholder) :
-                this._grid.get_n_children();
-            for (const actor of ordered) {
-                this._grid.insert_child_at_index(actor, index++);
-                try {
-                    layout.child_set_property(this._grid, actor, 'column-span', spans.get(actor));
-                } catch (error) {
-                    console.error(`Material Panel: couldn't restore tile width: ${error.message}`);
+            this._reorderingGrid = true;
+            try {
+                for (const actor of ordered) {
+                    if (actor.get_parent())
+                        actor.get_parent().remove_child(actor);
                 }
+
+                const placeholder = this._grid.get_children().find(actor =>
+                    !actor.get_style_class_name?.());
+                let index = placeholder ? this._grid.get_children().indexOf(placeholder) :
+                    this._grid.get_n_children();
+                for (const actor of ordered) {
+                    this._grid.insert_child_at_index(actor, index++);
+                    try {
+                        layout.child_set_property(this._grid, actor, 'column-span', spans.get(actor));
+                    } catch (error) {
+                        console.error(`Material Panel: couldn't restore tile width: ${error.message}`);
+                    }
+                }
+            } finally {
+                this._reorderingGrid = false;
             }
             this._grid.queue_relayout();
         }
