@@ -366,11 +366,11 @@ export default class MaterialPanelExtension extends Extension {
             return;
         }
 
-        const accentPastel = this._mixRgb(rgb, { r: 255, g: 255, b: 255 }, 0.24);
-        const accentHover = this._mixRgb(rgb, { r: 255, g: 255, b: 255 }, 0.32);
-        const materialBg = this._mixRgb(rgb, { r: 22, g: 22, b: 26 }, 0.14);
-        const materialSurface = this._mixRgb(rgb, { r: 43, g: 43, b: 50 }, 0.18);
-        const materialHover = this._mixRgb(rgb, { r: 54, g: 54, b: 62 }, 0.22);
+        const accentPastel = this._mixRgb(rgb, { r: 255, g: 255, b: 255 }, 0.68);
+        const accentHover = this._mixRgb(rgb, { r: 255, g: 255, b: 255 }, 0.76);
+        const materialBg = this._mixRgb(rgb, { r: 22, g: 22, b: 26 }, 0.86);
+        const materialSurface = this._mixRgb(rgb, { r: 43, g: 43, b: 50 }, 0.82);
+        const materialHover = this._mixRgb(rgb, { r: 54, g: 54, b: 62 }, 0.78);
 
         const css = `
 .quick-settings .quick-toggle:checked,
@@ -381,34 +381,34 @@ export default class MaterialPanelExtension extends Extension {
 .popup-menu-content.quick-settings.material-panel-bg-material .quick-toggle-has-menu:checked,
 .popup-menu-content.quick-settings.material-panel-bg-material .quick-settings-system-item > StBoxLayout > .icon-button.material-panel-power-btn,
 .material-panel-power-card.material-panel-bg-material .material-panel-power-circle.power-off {
-  background-color: ${accentPastel};
+  background-color: ${accentPastel} !important;
 }
 .quick-settings .quick-settings-system-item > StBoxLayout > .icon-button.material-panel-power-btn:hover,
 .material-panel-power-circle.power-off:hover,
 .material-panel-power-card.material-panel-bg-material .material-panel-power-circle.power-off:hover {
-  background-color: ${accentHover};
+  background-color: ${accentHover} !important;
 }
 .quick-settings-grid.material-panel-aosp-sliders .quick-slider .slider {
-  color: ${accentPastel};
+  color: ${accentPastel} !important;
 }
 .popup-menu-content.quick-settings.material-panel-bg-material,
 .material-panel-power-card.material-panel-bg-material {
-  background-color: ${materialBg};
-  border-color: ${materialBg};
+  background-color: ${materialBg} !important;
+  border-color: ${materialBg} !important;
 }
 .popup-menu-content.quick-settings.material-panel-bg-material .quick-toggle,
 .popup-menu-content.quick-settings.material-panel-bg-material .quick-toggle-has-menu,
 .popup-menu-content.quick-settings.material-panel-bg-material .quick-settings-system-item > StBoxLayout > .icon-button,
 .popup-menu-content.quick-settings.material-panel-bg-material .quick-settings-system-item .power-item,
 .material-panel-power-card.material-panel-bg-material .material-panel-power-circle {
-  background-color: ${materialSurface};
+  background-color: ${materialSurface} !important;
 }
 .popup-menu-content.quick-settings.material-panel-bg-material .quick-toggle:hover,
 .popup-menu-content.quick-settings.material-panel-bg-material .quick-toggle-has-menu:hover,
 .popup-menu-content.quick-settings.material-panel-bg-material .quick-settings-system-item > StBoxLayout > .icon-button:hover,
 .popup-menu-content.quick-settings.material-panel-bg-material .quick-settings-system-item .power-item:hover,
 .material-panel-power-card.material-panel-bg-material .material-panel-power-circle:hover {
-  background-color: ${materialHover};
+  background-color: ${materialHover} !important;
 }
 `;
 
