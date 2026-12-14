@@ -206,9 +206,13 @@ export default class MaterialPanelExtension extends Extension {
         this._fontFile = this._fontDirectory.get_child('GoogleSansFlex-VF.ttf');
         this._fontRefreshGeneration = 0;
         this._syncFont();
+        this._initChromaLeon();
     }
 
     disable() {
+        // This extension uses the 'unlock-dialog' session mode so Material Panel
+        // remains active on the lock screen Quick Settings panel.
+        this._cleanupChromaLeon();
         if (this._discoverSource) {
             GLib.source_remove(this._discoverSource);
             this._discoverSource = 0;
@@ -267,6 +271,186 @@ export default class MaterialPanelExtension extends Extension {
         this._systemBox = null;
         this._systemActors.clear();
         this._removeGoogleFont();
+    }
+
+    _initChromaLeon() {
+        this._chromaThemeFile = null;
+        this._chromaSignalIds = [];
+        this._shellSignalIds = [];
+        try {
+            this._shellSettings = new Gio.Settings({ schema_id: 'org.gnome.shell' });
+            this._shellSignalIds.push(
+                this._shellSettings.connect('changed::enabled-extensions', () => this._syncChromaLeon()),
+                this._shellSettings.connect('changed::disable-user-extensions', () => this._syncChromaLeon())
+            );
+        } catch (_error) {
+            this._shellSettings = null;
+        }
+        this._syncChromaLeon();
+    }
+
+    _ensureChromaLeonSettings() {
+        if (this._chromaSettings)
+            return this._chromaSettings;
+        const uuid = 'user-accent-colors@fabito02';
+        for (const base of [GLib.get_user_data_dir(), '/usr/share', '/usr/local/share']) {
+            const schemaDir = GLib.build_filenamev([base, 'gnome-shell', 'extensions', uuid, 'schemas']);
+            if (!GLib.file_test(schemaDir, GLib.FileTest.IS_DIR))
+                continue;
+            try {
+                const source = Gio.SettingsSchemaSource.new_from_directory(
+                    schemaDir, Gio.SettingsSchemaSource.get_default(), false
+                );
+                const schema = source.lookup('org.gnome.shell.extensions.chromaleon', true);
+                if (schema) {
+                    this._chromaSettings = Gio.Settings.new_full(schema, null, null);
+                    this._chromaSignalIds.push(
+                        this._chromaSettings.connect('changed::accent-color', () => this._syncChromaLeon()),
+                        this._chromaSettings.connect('changed::gnome-colors', () => this._syncChromaLeon())
+                    );
+                    return this._chromaSettings;
+                }
+            } catch (_error) {
+                // Ignore invalid schema directory.
+            }
+        }
+        return null;
+    }
+
+    _isChromaLeonActive() {
+        if (!this._shellSettings || this._shellSettings.get_boolean('disable-user-extensions'))
+            return false;
+        const enabled = this._shellSettings.get_strv('enabled-extensions');
+        return enabled.includes('user-accent-colors@fabito02');
+    }
+
+    _parseHexColor(hex) {
+        const match = /^#?([0-9a-f]{6})$/i.exec((hex ?? '').trim());
+        if (!match)
+            return null;
+        const num = parseInt(match[1], 16);
+        return { r: (num >> 16) & 255, g: (num >> 8) & 255, b: num & 255 };
+    }
+
+    _mixRgb(c1, c2, amount) {
+        const r = Math.round(c1.r * (1 - amount) + c2.r * amount);
+        const g = Math.round(c1.g * (1 - amount) + c2.g * amount);
+        const b = Math.round(c1.b * (1 - amount) + c2.b * amount);
+        return `rgb(${r}, ${g}, ${b})`;
+    }
+
+    _unloadChromaTheme() {
+        if (!this._chromaThemeFile)
+            return;
+        try {
+            St.ThemeContext.get_for_stage(global.stage)?.get_theme()?.unload_stylesheet(this._chromaThemeFile);
+        } catch (_error) {
+            // Theme may already be unloaded.
+        }
+        this._chromaThemeFile = null;
+    }
+
+    _syncChromaLeon() {
+        const active = this._isChromaLeonActive();
+        const chroma = active ? this._ensureChromaLeonSettings() : null;
+        if (!active || !chroma || chroma.get_boolean('gnome-colors')) {
+            this._unloadChromaTheme();
+            for (const state of this._sliderStates?.values() ?? [])
+                state.slider?.queue_repaint();
+            return;
+        }
+
+        const rgb = this._parseHexColor(chroma.get_string('accent-color'));
+        if (!rgb) {
+            this._unloadChromaTheme();
+            return;
+        }
+
+        const accentPastel = this._mixRgb(rgb, { r: 255, g: 255, b: 255 }, 0.24);
+        const accentHover = this._mixRgb(rgb, { r: 255, g: 255, b: 255 }, 0.32);
+        const materialBg = this._mixRgb(rgb, { r: 22, g: 22, b: 26 }, 0.14);
+        const materialSurface = this._mixRgb(rgb, { r: 43, g: 43, b: 50 }, 0.18);
+        const materialHover = this._mixRgb(rgb, { r: 54, g: 54, b: 62 }, 0.22);
+
+        const css = `
+.quick-settings .quick-toggle:checked,
+.quick-settings .quick-toggle-has-menu:checked,
+.quick-settings .quick-settings-system-item > StBoxLayout > .icon-button.material-panel-power-btn,
+.material-panel-power-circle.power-off,
+.popup-menu-content.quick-settings.material-panel-bg-material .quick-toggle:checked,
+.popup-menu-content.quick-settings.material-panel-bg-material .quick-toggle-has-menu:checked,
+.popup-menu-content.quick-settings.material-panel-bg-material .quick-settings-system-item > StBoxLayout > .icon-button.material-panel-power-btn,
+.material-panel-power-card.material-panel-bg-material .material-panel-power-circle.power-off {
+  background-color: ${accentPastel};
+}
+.quick-settings .quick-settings-system-item > StBoxLayout > .icon-button.material-panel-power-btn:hover,
+.material-panel-power-circle.power-off:hover,
+.material-panel-power-card.material-panel-bg-material .material-panel-power-circle.power-off:hover {
+  background-color: ${accentHover};
+}
+.quick-settings-grid.material-panel-aosp-sliders .quick-slider .slider {
+  color: ${accentPastel};
+}
+.popup-menu-content.quick-settings.material-panel-bg-material,
+.material-panel-power-card.material-panel-bg-material {
+  background-color: ${materialBg};
+  border-color: ${materialBg};
+}
+.popup-menu-content.quick-settings.material-panel-bg-material .quick-toggle,
+.popup-menu-content.quick-settings.material-panel-bg-material .quick-toggle-has-menu,
+.popup-menu-content.quick-settings.material-panel-bg-material .quick-settings-system-item > StBoxLayout > .icon-button,
+.popup-menu-content.quick-settings.material-panel-bg-material .quick-settings-system-item .power-item,
+.material-panel-power-card.material-panel-bg-material .material-panel-power-circle {
+  background-color: ${materialSurface};
+}
+.popup-menu-content.quick-settings.material-panel-bg-material .quick-toggle:hover,
+.popup-menu-content.quick-settings.material-panel-bg-material .quick-toggle-has-menu:hover,
+.popup-menu-content.quick-settings.material-panel-bg-material .quick-settings-system-item > StBoxLayout > .icon-button:hover,
+.popup-menu-content.quick-settings.material-panel-bg-material .quick-settings-system-item .power-item:hover,
+.material-panel-power-card.material-panel-bg-material .material-panel-power-circle:hover {
+  background-color: ${materialHover};
+}
+`;
+
+        try {
+            const cacheDir = Gio.File.new_for_path(
+                GLib.build_filenamev([GLib.get_user_cache_dir(), 'material-panel'])
+            );
+            if (!cacheDir.query_exists(null))
+                cacheDir.make_directory_with_parents(null);
+            const file = cacheDir.get_child('chromaleon.css');
+            file.replace_contents(css, null, false, Gio.FileCreateFlags.REPLACE_DESTINATION, null);
+
+            this._unloadChromaTheme();
+            St.ThemeContext.get_for_stage(global.stage)?.get_theme()?.load_stylesheet(file);
+            this._chromaThemeFile = file;
+            for (const state of this._sliderStates?.values() ?? [])
+                state.slider?.queue_repaint();
+        } catch (error) {
+            logError(error, 'Material Panel: failed to apply ChromaLeon theme');
+        }
+    }
+
+    _cleanupChromaLeon() {
+        this._unloadChromaTheme();
+        for (const id of this._chromaSignalIds ?? []) {
+            try {
+                this._chromaSettings?.disconnect(id);
+            } catch (_error) {
+                // Ignore.
+            }
+        }
+        this._chromaSignalIds = [];
+        this._chromaSettings = null;
+        for (const id of this._shellSignalIds ?? []) {
+            try {
+                this._shellSettings?.disconnect(id);
+            } catch (_error) {
+                // Ignore.
+            }
+        }
+        this._shellSignalIds = [];
+        this._shellSettings = null;
     }
 
     _scheduleSync() {
