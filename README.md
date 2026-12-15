@@ -8,7 +8,7 @@ Google's Material You-style quick panel settings theme extension for GNOME
 - 🖌️ Material-style buttons, sliders, power menu, and color scheme.
 - ↕️ Hide and move the buttons and sliders' position (almost) wherever you want!
 - 🗛 Google Sans Flex font support.
-- 🤝 Support integration with [Material Player](https://github.com/fayyeon/material-player).
+- 🤝 Support integration with [Material Player](https://github.com/fayyeon/material-player) and [ChromaLeon](https://github.com/Fabito02/ChromaLeon).
 
 Note: Turning off this extension would broke the appearance of GNOME's native quick panel settings temporarily. To restore how it looks by default, reload the shell by signing out and login back.
 
