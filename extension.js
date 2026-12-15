@@ -376,6 +376,7 @@ export default class MaterialPanelExtension extends Extension {
 .quick-settings .quick-toggle:checked,
 .quick-settings .quick-toggle-has-menu:checked,
 .quick-settings .quick-settings-system-item > StBoxLayout > .icon-button.material-panel-power-btn,
+.quick-settings-grid.material-panel-aosp-sliders .quick-slider .icon-button,
 .material-panel-power-circle.power-off,
 .popup-menu-content.quick-settings.material-panel-bg-material .quick-toggle:checked,
 .popup-menu-content.quick-settings.material-panel-bg-material .quick-toggle-has-menu:checked,
@@ -384,6 +385,7 @@ export default class MaterialPanelExtension extends Extension {
   background-color: ${accentPastel} !important;
 }
 .quick-settings .quick-settings-system-item > StBoxLayout > .icon-button.material-panel-power-btn:hover,
+.quick-settings-grid.material-panel-aosp-sliders .quick-slider .icon-button:hover,
 .material-panel-power-circle.power-off:hover,
 .material-panel-power-card.material-panel-bg-material .material-panel-power-circle.power-off:hover {
   background-color: ${accentHover} !important;
